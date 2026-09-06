@@ -19,14 +19,14 @@ public class DataSeeder {
                                    PasswordEncoder passwordEncoder) {
         return args -> {
 
-            Role adminRole = roleRepository.findByRoleLabel("Admin")
-                    .orElseGet(() -> roleRepository.save(new Role(null, "Admin")));
+            Role adminRole = roleRepository.findByRoleLabel("ADMIN")
+                    .orElseGet(() -> roleRepository.save(new Role(null, "ADMIN")));
 
-            Role opColisRole = roleRepository.findByRoleLabel("Op-colis")
-                    .orElseGet(() -> roleRepository.save(new Role(null, "Op-colis")));
+            Role opColisRole = roleRepository.findByRoleLabel("OP_COLIS")
+                    .orElseGet(() -> roleRepository.save(new Role(null, "OP_COLIS")));
 
-            Role opStocksRole = roleRepository.findByRoleLabel("Op-stocks")
-                    .orElseGet(() -> roleRepository.save(new Role(null, "Op-stocks")));
+            Role opStocksRole = roleRepository.findByRoleLabel("OP_STOCK")
+                    .orElseGet(() -> roleRepository.save(new Role(null, "OP_STOCK")));
 
             if (userRepository.findByEmail("john@test.com").isEmpty()) {
                 User john = new User(null, "Red", "John", passwordEncoder.encode("T@1234"), "john@test.com");
