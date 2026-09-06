@@ -1,6 +1,7 @@
 package com.digicheese.digi_v2.config;
 
 import com.digicheese.digi_v2.services.JwtService;
+import com.digicheese.digi_v2.services.TokenRevocationService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,13 +26,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtService jwtService;
+    private final TokenRevocationService tokenRevocationService;
     private final UserDetailsService userDetailsService;
     private final HandlerExceptionResolver handlerExceptionResolver;
 
     public JwtAuthenticationFilter(JwtService jwtService,
+                                   TokenRevocationService tokenRevocationService,
                                    UserDetailsService userDetailsService,
                                    @Qualifier("handlerExceptionResolver") HandlerExceptionResolver handlerExceptionResolver) {
         this.jwtService = jwtService;
+        this.tokenRevocationService = tokenRevocationService;
         this.userDetailsService = userDetailsService;
         this.handlerExceptionResolver = handlerExceptionResolver;
     }
@@ -55,6 +59,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             final String token = authorizationHeader.substring(BEARER_PREFIX.length());
             final String userEmail = jwtService.extractUsername(token);
+
+            if (tokenRevocationService.isRevoked(token)) {
+                filterChain.doFilter(request, response);
+                return;
+            }
 
             if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(userEmail);
