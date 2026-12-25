@@ -66,6 +66,19 @@ export async function send(
     throw await toApiError(response)
 }
 
+// The token stays in the header: a plain link to the file would need it in the address
+export async function download(path: string): Promise<void> {
+    const response = await send(path)
+    const [, filename = 'document'] =
+        /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '') ?? []
+    const url = URL.createObjectURL(await response.blob())
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    link.click()
+    URL.revokeObjectURL(url)
+}
+
 async function toApiError(response: Response): Promise<ApiError> {
     const body: unknown = await response.json().catch(() => null)
     const error = errorSchema.safeParse(body)

@@ -1,10 +1,11 @@
-import { createRoute } from '@tanstack/react-router'
+import { createRoute, Link } from '@tanstack/react-router'
+import { DownloadButton } from '@/components/DownloadButton'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { Pagination } from '@/components/Pagination'
 import { SearchField } from '@/components/SearchField'
 import { SortableHeaders } from '@/components/SortableHeaders'
 import { useStocks } from '@/hooks/useStocks'
-import { checkAccess } from '@/lib/access'
+import { canOpen, checkAccess } from '@/lib/access'
 import { formatNumber, formatVolume } from '@/lib/format'
 import { stockSearchSchema } from '@/schemas/stock.schema'
 import type { StockSort } from '@/schemas/stock.schema'
@@ -30,11 +31,26 @@ export const Route = createRoute({
 function StocksPage() {
     const search = Route.useSearch()
     const navigate = Route.useNavigate()
+    const { user } = Route.useRouteContext()
+    // Stock operators and administrators, as for inventories
+    const canManage = canOpen(user, '/inventaires')
     const stocks = useStocks(search)
 
     return (
         <>
             <h1>Stocks</h1>
+            {canManage && (
+                <div className="actions">
+                    <DownloadButton
+                        path="/documents/etat-des-stocks.pdf"
+                        label="État des stocks (PDF)"
+                    />
+                    <DownloadButton
+                        path="/documents/etat-des-stocks.csv"
+                        label="État des stocks (CSV)"
+                    />
+                </div>
+            )}
             <SearchField
                 label="Rechercher un article"
                 value={search.name ?? ''}
@@ -70,7 +86,18 @@ function StocksPage() {
                     <tbody>
                         {stocks.data.content.map((stock) => (
                             <tr key={stock.id}>
-                                <td>{stock.itemName}</td>
+                                <td>
+                                    {canManage ? (
+                                        <Link
+                                            to="/stocks/$stockId"
+                                            params={{ stockId: String(stock.id) }}
+                                        >
+                                            {stock.itemName}
+                                        </Link>
+                                    ) : (
+                                        stock.itemName
+                                    )}
+                                </td>
                                 <td>{formatNumber(stock.quantity)}</td>
                                 <td>{formatNumber(stock.points)}</td>
                                 <td>{formatNumber(stock.weightGrams)}</td>

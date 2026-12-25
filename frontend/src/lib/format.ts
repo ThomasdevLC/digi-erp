@@ -11,6 +11,30 @@ export const formatEuros = (cents: number) =>
 export const formatDate = (date: string) =>
     new Date(date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
 
+// Only the two largest units matter: "2 j 3 h", "3 h 5 min"
+export function formatDuration(seconds: number): string {
+    const minutes = Math.floor(seconds / 60)
+    if (minutes < 1) return 'moins d’une minute'
+
+    const units = [
+        [Math.floor(minutes / 1440), 'j'],
+        [Math.floor(minutes / 60) % 24, 'h'],
+        [minutes % 60, 'min'],
+    ] as const
+    const first = units.findIndex(([value]) => value > 0)
+    return units
+        .slice(first, first + 2)
+        .filter(([value]) => value > 0)
+        .map(([value, unit]) => `${formatNumber(value)} ${unit}`)
+        .join(' ')
+}
+
+// Day in Paris, as expected by date fields: "2026-01-31"
+export const toParisDay = (date: Date) =>
+    new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(date)
+
+export const formatGap = (gap: number) => (gap > 0 ? `+${formatNumber(gap)}` : formatNumber(gap))
+
 // Amounts go from text to cents without any decimal calculation
 export function eurosToCents(euros: string): number | null {
     const match = /^(\d{1,7})(?:[.,](\d{1,2}))?$/.exec(euros.trim())
