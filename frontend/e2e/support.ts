@@ -8,10 +8,13 @@ export const OP_STOCK = { email: 'mike@test.com', password: 'T3@xyz' }
 
 export async function logIn(page: Page, { email, password }: typeof ADMIN) {
     await page.goto('/')
-    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Adresse de messagerie').fill(email)
     await page.getByLabel('Mot de passe').fill(password)
     await page.getByLabel('Mot de passe').press('Enter')
 }
+
+export const confirm = (page: Page) =>
+    page.getByRole('dialog').getByRole('button', { name: 'Continuer' }).click()
 
 export const menu = (page: Page) => page.getByRole('navigation', { name: 'Menu principal' })
 

@@ -1,33 +1,33 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { ADMIN, findEmail, logIn, menu, OP_COLIS, OP_STOCK } from './support'
+import { ADMIN, confirm, findEmail, logIn, menu, OP_COLIS, OP_STOCK } from './support'
 
 for (const { role, account, links } of [
     {
         role: 'ADMIN',
         account: ADMIN,
         links: [
-            'Accueil',
+            'Tableau de bord',
             'Utilisateurs',
+            'Paramètres métier',
+            'Indicateurs',
             'Clients',
             'Commandes',
+            'Statistiques',
             'Stocks',
             'Inventaires',
             'Réapprovisionnement',
-            'Statistiques',
-            'Indicateurs',
-            'Paramètres métier',
         ],
     },
     {
         role: 'OP_COLIS',
         account: OP_COLIS,
-        links: ['Accueil', 'Clients', 'Commandes', 'Stocks', 'Statistiques'],
+        links: ['Tableau de bord', 'Clients', 'Commandes', 'Statistiques', 'Stocks'],
     },
     {
         role: 'OP_STOCK',
         account: OP_STOCK,
-        links: ['Accueil', 'Stocks', 'Inventaires', 'Réapprovisionnement'],
+        links: ['Tableau de bord', 'Stocks', 'Inventaires', 'Réapprovisionnement'],
     },
 ]) {
     test(`${role} logs in, keeps the session after a reload and logs out`, async ({ page }) => {
@@ -68,7 +68,7 @@ test('an account is created, then disabled while in use', async ({ page, browser
     await page.getByLabel('Nom', { exact: true }).fill('Test')
     await page.getByLabel('Email').fill(account.email.toUpperCase())
     await page.getByLabel('Mot de passe').fill(account.password)
-    await page.getByLabel('OP_COLIS').check()
+    await page.getByLabel('Opérateur colis').check()
     await page.getByRole('button', { name: 'Enregistrer' }).click()
     const row = page.getByRole('row').filter({ hasText: account.email })
     await expect(row).toContainText('Actif')
@@ -148,17 +148,55 @@ test('an item is created, found in the stocks, updated and deleted', async ({ pa
     await page.getByRole('button', { name: 'Enregistrer' }).click()
     await expect(row).toContainText('9,50 €')
 
-    page.on('dialog', (dialog) => void dialog.accept())
     await page.getByRole('button', { name: `Supprimer ${name}` }).click()
+    await confirm(page)
     await expect(page.getByText('Aucun résultat.')).toBeVisible()
+})
+
+test('a confirmation is dismissed with Escape, which gives the focus back', async ({ page }) => {
+    await logIn(page, ADMIN)
+    await menu(page).getByRole('link', { name: 'Paramètres métier' }).click()
+    const button = page.getByRole('button', { name: 'Supprimer Sac isotherme' })
+    await button.click()
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Revenir' })).toBeFocused()
+
+    await page.keyboard.press('Escape')
+
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(button).toBeFocused()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('the dashboard shows each role its own figures', async ({ page }) => {
+    const refused: string[] = []
+    page.on('response', (response) => {
+        if (response.status() === 403) refused.push(response.url())
+    })
+    const card = (name: string) => page.getByRole('region', { name })
+
+    await logIn(page, ADMIN)
+    await expect(card('En préparation')).toContainText('Délai moyen')
+    await expect(card('Alertes stock')).toContainText(/[1-9]/)
+    await expect(card('Commandes récentes').getByRole('link', { name: /Ouvrir/ })).toHaveCount(5)
+    await page.getByRole('button', { name: 'Se déconnecter' }).click()
+
+    await logIn(page, OP_COLIS)
+    await expect(card('Commandes du jour')).toContainText('hier')
+    await expect(card('Alertes stock')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Se déconnecter' }).click()
+
+    await logIn(page, OP_STOCK)
+    await expect(card('Articles à réapprovisionner')).toContainText('Livre de recettes')
+    await expect(card('Commandes récentes')).toHaveCount(0)
+    expect(refused).toEqual([])
 })
 
 test('an item still in stock cannot be deleted', async ({ page }) => {
     await logIn(page, ADMIN)
     await menu(page).getByRole('link', { name: 'Paramètres métier' }).click()
-    page.on('dialog', (dialog) => void dialog.accept())
 
     await page.getByRole('button', { name: 'Supprimer Sac isotherme' }).click()
+    await confirm(page)
 
     await expect(page.getByRole('alert')).toContainText('il en reste 42 en stock')
 })
@@ -223,7 +261,6 @@ test('an order is created, packed in another packaging than advised, then shippe
     page,
 }) => {
     await logIn(page, OP_COLIS)
-    page.on('dialog', (dialog) => void dialog.accept())
     await menu(page).getByRole('link', { name: 'Commandes' }).click()
     await page.getByRole('link', { name: 'Créer une commande' }).click()
     await page.getByLabel('Rechercher un client').fill('jeanne')
@@ -237,6 +274,7 @@ test('an order is created, packed in another packaging than advised, then shippe
     await expect(page.getByText(/^Petit carton : Article trop grand/)).toBeVisible()
     await page.getByLabel('Grand carton').check()
     await page.getByRole('button', { name: 'Valider le conditionnement' }).click()
+    await confirm(page)
 
     await expect(page.getByText('En préparation', { exact: true })).toBeVisible()
     await expect(page.getByText('960 g', { exact: true })).toBeVisible()
@@ -244,6 +282,7 @@ test('an order is created, packed in another packaging than advised, then shippe
 
     await page.getByLabel('Numéro de suivi').fill('E2E-42')
     await page.getByRole('button', { name: 'Expédier la commande' }).click()
+    await confirm(page)
     await expect(page.getByText('Expédiée', { exact: true })).toBeVisible()
     await expect(page.getByText('Statut : En préparation → Expédiée')).toBeVisible()
     await page.reload()
@@ -301,7 +340,6 @@ test('an inventory changes the counted items only and keeps the typing after a c
     page,
     browser,
 }) => {
-    page.on('dialog', (dialog) => void dialog.accept())
     await logIn(page, OP_STOCK)
     await menu(page).getByRole('link', { name: 'Inventaires' }).click()
     await expect(page.getByText('Inventaire partiel de démonstration')).toBeVisible()
@@ -323,6 +361,7 @@ test('an inventory changes the counted items only and keeps the typing after a c
     await other.close()
 
     await page.getByRole('button', { name: 'Enregistrer l’inventaire' }).click()
+    await confirm(page)
     await expect(page.getByRole('alert')).toContainText("rien n'a été enregistré")
     await expect(page.getByText('Le stock est passé de 18 à 20 depuis la saisie')).toBeVisible()
     await page.reload()
@@ -331,6 +370,7 @@ test('an inventory changes the counted items only and keeps the typing after a c
     ).toHaveValue('30')
     await page.getByRole('textbox', { name: 'Quantité comptée de Plateau en ardoise' }).fill('19')
     await page.getByRole('button', { name: 'Enregistrer l’inventaire' }).click()
+    await confirm(page)
 
     await expect(page.getByRole('heading', { name: /^Inventaire \d+$/ })).toBeVisible()
     await expect(page.getByText('Rayon du fond')).toBeVisible()
