@@ -20,7 +20,7 @@ export const createAppRouter = (queryClient: QueryClient, history?: RouterHistor
 
 export type AppRouter = ReturnType<typeof createAppRouter>
 
-/** Goes back to the login page, without any data left, as soon as the session ends. */
+// Goes back to the login page, without any data left, as soon as the session ends.
 export const watchSession = (router: AppRouter, queryClient: QueryClient) =>
     useAuthStore.subscribe((state, previous) => {
         if (!previous.token || state.token) return

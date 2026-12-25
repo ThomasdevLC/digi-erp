@@ -9,7 +9,7 @@ import { ErrorAlert } from './ErrorAlert'
 import { Field } from './Field'
 
 interface UserFormProps {
-    /** User to update, a new one is created without it. */
+    // User to update, a new one is created without it.
     user?: User
     onClose: () => void
 }

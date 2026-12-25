@@ -24,7 +24,7 @@ export class ApiError extends Error {
 interface RequestOptions {
     method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
     body?: unknown
-    /** Login and logout handle a 401 themselves instead of ending the session. */
+    // Login and logout handle a 401 themselves instead of ending the session.
     ignoreUnauthorized?: boolean
 }
 

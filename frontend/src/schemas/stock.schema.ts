@@ -20,7 +20,7 @@ export const stockPageSchema = z.object({
 
 export const stockSortSchema = z.enum(['NAME', 'QUANTITY', 'POINTS', 'WEIGHT'])
 
-/** Search kept in the address of the page, invalid values fall back to the defaults. */
+// Search kept in the address of the page, invalid values fall back to the defaults.
 export const stockSearchSchema = z.object({
     name: z.string().optional().catch(undefined),
     sort: stockSortSchema.optional().catch(undefined),

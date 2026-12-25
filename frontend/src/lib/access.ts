@@ -3,7 +3,7 @@ import type { User } from '@/schemas/user.schema'
 
 export const ALL_ROLES = ['ADMIN', 'OP_COLIS', 'OP_STOCK']
 
-/** The menu and the routes share these rules, the API stays the real protection. */
+// The menu and the routes share these rules, the API stays the real protection.
 export const PAGES = [
     { to: '/', label: 'Accueil', roles: null },
     { to: '/utilisateurs', label: 'Utilisateurs', roles: ['ADMIN'] },
