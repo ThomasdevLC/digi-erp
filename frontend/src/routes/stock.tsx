@@ -3,6 +3,7 @@ import { createRoute, Link } from '@tanstack/react-router'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { HistoryTable } from '@/components/HistoryTable'
 import { Pagination } from '@/components/Pagination'
+import { QueryStatus } from '@/components/QueryStatus'
 import { StockCorrectionForm } from '@/components/StockCorrectionForm'
 import { useMovements, useStock } from '@/hooks/useStocks'
 import { checkAccess } from '@/lib/access'
@@ -24,10 +25,7 @@ function StockPage() {
     return (
         <>
             <Link to="/stocks">Retour aux stocks</Link>
-            {stock.isPending && <p role="status">Chargement…</p>}
-            {stock.isError && (
-                <ErrorAlert error={stock.error} onRetry={() => void stock.refetch()} />
-            )}
+            <QueryStatus query={stock} />
             {stock.data && (
                 <>
                     <h1>{stock.data.itemName}</h1>

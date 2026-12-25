@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { request, send } from '@/lib/http-client'
-import { pageSchema, settingSchema, townSchema } from '@/schemas/reference.schema'
-import type { PageOf } from '@/schemas/reference.schema'
+import { settingSchema, townSchema } from '@/schemas/reference.schema'
+import { fetchAllPages, fetchPage } from './pages'
 
 const PAGE_SIZE = 20
 
@@ -10,31 +10,14 @@ export interface ListSearch {
     page: number
 }
 
-export function fetchReferences<T>(
-    path: string,
-    schema: z.ZodType<T>,
-    { search, page }: ListSearch,
-): Promise<PageOf<T>> {
-    const params = new URLSearchParams({ page: String(page - 1), size: String(PAGE_SIZE) })
-    if (search) params.set('search', search)
-    return request(`${path}?${params}`, pageSchema(schema))
-}
-
-const MAX_PAGE_SIZE = 100
+export const fetchReferences = <T>(path: string, schema: z.ZodType<T>, search: ListSearch) =>
+    fetchPage(path, schema, { ...search }, PAGE_SIZE)
 
 // A figure about the whole list needs every page of it, or fails
-export async function fetchAllReferences<T>(path: string, schema: z.ZodType<T>): Promise<T[]> {
-    const fetchPage = (page: number) =>
-        request(`${path}?page=${page}&size=${MAX_PAGE_SIZE}`, pageSchema(schema))
-    const first = await fetchPage(0)
-    const others = await Promise.all(
-        Array.from({ length: Math.max(first.totalPages - 1, 0) }, (_, index) =>
-            fetchPage(index + 1),
-        ),
-    )
-    const all = [first, ...others].flatMap(({ content }) => content)
-    if (all.length !== first.totalElements) throw new Error('The list changed during the reading')
-    return all
+export async function fetchAllReferences<T>(path: string, schema: z.ZodType<T>) {
+    const { content, totalElements } = await fetchAllPages(path, schema)
+    if (content.length !== totalElements) throw new Error('The list changed during the reading')
+    return content
 }
 
 export const saveReference = <T>(

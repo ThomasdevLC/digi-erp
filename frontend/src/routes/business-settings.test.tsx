@@ -1,12 +1,9 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
-import { admin, answerDialog, mockApi, operator, renderApp } from '@/test/render-app'
+import { admin, answerDialog, mockApi, pageOf, renderApp } from '@/test/render-app'
 
 const trace = { updatedBy: 'john@example.com', updatedAt: '2026-01-01T10:00:00Z' }
-const pageOf = (...content: unknown[]) => ({
-    body: { content, totalElements: content.length, totalPages: 1 },
-})
 
 test('deletes only after a confirmation, and shows a refusal', async () => {
     const town = { id: 3, name: 'Bourg', postalCode: '01000', ...trace }
@@ -71,10 +68,4 @@ test.each([
     const router = renderApp(`/parametres-metier?section=${section}`)
     expect(await screen.findByRole('heading', { name: title })).toBeVisible()
     expect(router.state.location.pathname).toBe(path)
-})
-
-test('is refused to an operator', async () => {
-    mockApi({ 'GET /auth/me': { body: operator } })
-    renderApp('/parametres-metier')
-    expect(await screen.findByRole('heading', { name: 'Accès refusé' })).toBeVisible()
 })

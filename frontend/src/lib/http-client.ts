@@ -87,6 +87,9 @@ async function toApiError(response: Response): Promise<ApiError> {
         : new ApiError(response.status, DEFAULT_MESSAGE)
 }
 
+export const fieldErrorsOf = (error: unknown): Record<string, string | undefined> =>
+    error instanceof ApiError ? error.fieldErrors : {}
+
 export function errorMessage(error: unknown): string {
     return error instanceof ApiError ? error.message : DEFAULT_MESSAGE
 }

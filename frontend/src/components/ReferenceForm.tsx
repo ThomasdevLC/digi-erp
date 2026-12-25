@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
 import { useSaveReference } from '@/hooks/useReference'
-import { ApiError } from '@/lib/http-client'
+import { fieldErrorsOf } from '@/lib/http-client'
 import { ErrorAlert } from './ErrorAlert'
 import { Field } from './Field'
 import { FormDialog } from './FormDialog'
@@ -34,7 +34,7 @@ export function ReferenceForm({
     onClose,
 }: ReferenceFormProps) {
     const { mutate, error, isPending } = useSaveReference(save)
-    const fieldErrors = error instanceof ApiError ? error.fieldErrors : {}
+    const fieldErrors = fieldErrorsOf(error)
     const {
         register,
         handleSubmit,

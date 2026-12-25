@@ -1,12 +1,10 @@
 import { request } from '@/lib/http-client'
 import { inventorySchema, inventorySummarySchema } from '@/schemas/inventory.schema'
 import type { InventoryInput } from '@/schemas/inventory.schema'
-import { pageSchema } from '@/schemas/reference.schema'
-
-const PAGE_SIZE = 10
+import { fetchPage } from './pages'
 
 export const fetchInventories = (page: number) =>
-    request(`/inventaires?page=${page - 1}&size=${PAGE_SIZE}`, pageSchema(inventorySummarySchema))
+    fetchPage('/inventaires', inventorySummarySchema, { page })
 
 export const fetchInventory = (id: string) => request(`/inventaires/${id}`, inventorySchema)
 

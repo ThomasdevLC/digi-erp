@@ -1,10 +1,11 @@
 import { z } from 'zod'
+import { listSearchFields, text } from './reference.schema'
 
 export const CIVILITIES = { MR: 'M.', MRS: 'Mme' } as const
 
 const civilitySchema = z.enum(['MR', 'MRS'])
 
-const customerSummarySchema = z.object({
+export const customerSummarySchema = z.object({
     id: z.number().int(),
     civility: civilitySchema.nullable(),
     lastname: z.string(),
@@ -13,28 +14,23 @@ const customerSummarySchema = z.object({
     phone: z.string().nullable(),
 })
 
-const addressSchema = z.object({
-    id: z.number().int(),
+// As written on a parcel, copied in each order
+export const postalAddressSchema = z.object({
     streetNumber: z.string(),
     streetName: z.string(),
     addition1: z.string().nullable(),
     addition2: z.string().nullable(),
     addition3: z.string().nullable(),
-    townId: z.number().int(),
     townName: z.string(),
     postalCode: z.string(),
 })
 
 export const customerSchema = customerSummarySchema.extend({
-    addresses: z.array(addressSchema),
+    addresses: z.array(
+        postalAddressSchema.extend({ id: z.number().int(), townId: z.number().int() }),
+    ),
     updatedBy: z.string(),
     updatedAt: z.string(),
-})
-
-export const customerPageSchema = z.object({
-    content: z.array(customerSummarySchema),
-    totalElements: z.number().int(),
-    totalPages: z.number().int(),
 })
 
 export const historyEntrySchema = z.object({
@@ -47,22 +43,18 @@ export const historyEntrySchema = z.object({
 
 export const historySchema = z.array(historyEntrySchema)
 
-// Search kept in the address of the page, invalid values fall back to the defaults
 export const customerSearchSchema = z.object({
     search: z.string().optional().catch(undefined),
     sort: z.enum(['LASTNAME', 'FIRSTNAME', 'EMAIL']).optional().catch(undefined),
-    direction: z.enum(['ASC', 'DESC']).optional().catch(undefined),
-    page: z.number().int().min(1).optional().catch(undefined),
+    ...listSearchFields,
 })
 
-const required = (max: number) =>
-    z.string().trim().min(1, 'Ce champ est requis').max(max, `${max} caractères maximum`)
 const optional = (max: number) => z.string().trim().max(max, `${max} caractères maximum`)
 
 export const customerFormSchema = z.object({
     civility: z.union([z.literal(''), civilitySchema]),
-    lastname: required(100),
-    firstname: required(100),
+    lastname: text(100),
+    firstname: text(100),
     email: z.union([z.literal(''), z.email('Email invalide')]),
     phone: z
         .string()
@@ -72,8 +64,8 @@ export const customerFormSchema = z.object({
         .array(
             z.object({
                 id: z.number().optional(),
-                streetNumber: required(10),
-                streetName: required(150),
+                streetNumber: text(10),
+                streetName: text(150),
                 addition1: optional(100),
                 addition2: optional(100),
                 addition3: optional(100),
@@ -86,6 +78,7 @@ export const customerFormSchema = z.object({
         .min(1, 'Au moins une adresse est obligatoire'),
 })
 
+export type PostalAddress = z.infer<typeof postalAddressSchema>
 export type Customer = z.infer<typeof customerSchema>
 export type CustomerSearch = z.infer<typeof customerSearchSchema>
 export type CustomerSort = NonNullable<CustomerSearch['sort']>

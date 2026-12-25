@@ -2,6 +2,7 @@ import { createRoute } from '@tanstack/react-router'
 import { MonthlyOrders } from '@/components/MonthlyOrders'
 import { OngoingOrdersCard, ShippedParcelsCard, TodayOrdersCard } from '@/components/OrderCards'
 import { OrderStatuses } from '@/components/OrderStatuses'
+import { PageHeader } from '@/components/PageHeader'
 import { RecentOrders } from '@/components/RecentOrders'
 import { StockAlertsCard, StockAlertsList } from '@/components/StockAlerts'
 import styles from '@/components/Dashboard.module.css'
@@ -25,12 +26,7 @@ function DashboardPage() {
 
     return (
         <>
-            <div className="page-header">
-                <div>
-                    <h1>Tableau de bord</h1>
-                    <p>Vue d’ensemble de l’activité</p>
-                </div>
-            </div>
+            <PageHeader title="Tableau de bord" subtitle="Vue d’ensemble de l’activité" />
             <div className="card-grid">
                 {seesParcels && <TodayOrdersCard today={today} />}
                 {seesOrders && (

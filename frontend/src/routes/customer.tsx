@@ -6,6 +6,7 @@ import { CustomerOrders } from '@/components/CustomerOrders'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { HistoryPanel } from '@/components/HistoryPanel'
 import { Panel } from '@/components/Panel'
+import { QueryStatus } from '@/components/QueryStatus'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useCustomer, useCustomerHistory, useDeleteCustomer } from '@/hooks/useCustomers'
 import { checkAccess } from '@/lib/access'
@@ -28,10 +29,7 @@ function CustomerPage() {
     return (
         <>
             <Link to="/clients">Retour aux clients</Link>
-            {customer.isPending && <p role="status">Chargement…</p>}
-            {customer.isError && (
-                <ErrorAlert error={customer.error} onRetry={() => void customer.refetch()} />
-            )}
+            <QueryStatus query={customer} />
             {customer.data && <CustomerDetail key={customerId} customer={customer.data} />}
         </>
     )

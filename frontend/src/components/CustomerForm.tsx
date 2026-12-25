@@ -2,7 +2,7 @@ import { useEffect, useId } from 'react'
 import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useSaveCustomer } from '@/hooks/useCustomers'
-import { ApiError } from '@/lib/http-client'
+import { fieldErrorsOf } from '@/lib/http-client'
 import { CIVILITIES, customerFormSchema } from '@/schemas/customer.schema'
 import type {
     Customer,
@@ -52,7 +52,7 @@ interface CustomerFormProps {
 export function CustomerForm({ customer, onSaved, onClose }: CustomerFormProps) {
     const civilityId = useId()
     const { mutate, error, isPending } = useSaveCustomer(customer?.id)
-    const fieldErrors = error instanceof ApiError ? error.fieldErrors : {}
+    const fieldErrors = fieldErrorsOf(error)
     const {
         control,
         register,

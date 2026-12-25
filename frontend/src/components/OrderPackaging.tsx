@@ -9,6 +9,8 @@ import { ErrorAlert } from './ErrorAlert'
 import { Table } from './Table'
 import styles from './OrderPackaging.module.css'
 
+const COLUMNS = ['Emballage', 'Dimensions (mm)', 'Remplissage', 'Poids total (g)', 'Frais d’envoi']
+
 interface OrderPackagingProps {
     order: Order
     calculation: ReturnType<typeof useCalculatePackaging>
@@ -89,17 +91,7 @@ function PackagingChoice({ orderId, proposal }: PackagingChoiceProps) {
             {recommendedPackagingId === null && (
                 <p role="status">Aucune tranche de frais d’envoi ne couvre le poids du colis.</p>
             )}
-            <Table>
-                <caption>Emballages valides, du plus petit au plus grand</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">Emballage</th>
-                        <th scope="col">Dimensions (mm)</th>
-                        <th scope="col">Remplissage</th>
-                        <th scope="col">Poids total (g)</th>
-                        <th scope="col">Frais d’envoi</th>
-                    </tr>
-                </thead>
+            <Table caption="Emballages valides, du plus petit au plus grand" columns={COLUMNS}>
                 <tbody>
                     {packagings.map((packaging) => (
                         <tr key={packaging.packagingId}>

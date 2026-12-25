@@ -1,4 +1,5 @@
 import { createRoute } from '@tanstack/react-router'
+import { PageHeader } from '@/components/PageHeader'
 import { ItemsSection } from '@/components/references'
 import { StatCard } from '@/components/StatCard'
 import { useAllReferences } from '@/hooks/useReference'
@@ -18,12 +19,10 @@ export const Route = createRoute({
 function CataloguePage() {
     return (
         <>
-            <div className="page-header">
-                <div>
-                    <h1>Gestion du catalogue</h1>
-                    <p>Gérez les articles proposés dans l’offre fidélité</p>
-                </div>
-            </div>
+            <PageHeader
+                title="Gestion du catalogue"
+                subtitle="Gérez les articles proposés dans l’offre fidélité"
+            />
             <CatalogueCards />
             <ItemsSection />
         </>
@@ -33,7 +32,6 @@ function CataloguePage() {
 function CatalogueCards() {
     const items = useAllReferences('/articles', itemSchema)
     const state = useCurrentState()
-    const status = { error: items.error, onRetry: () => void items.refetch() }
     const count = items.data?.length
 
     const average = (field: 'valueCents' | 'points') =>
@@ -51,7 +49,7 @@ function CatalogueCards() {
                 label="Articles du catalogue"
                 value={count === undefined ? undefined : formatNumber(count)}
                 hint="Au total"
-                {...status}
+                query={items}
             />
             <StatCard
                 icon="value"
@@ -64,7 +62,7 @@ function CatalogueCards() {
                           : formatEuros(Math.round(value))
                 }
                 hint={hint}
-                {...status}
+                query={items}
             />
             <StatCard
                 icon="points"
@@ -77,15 +75,14 @@ function CatalogueCards() {
                           : formatNumber(Math.round(points * 10) / 10)
                 }
                 hint={hint}
-                {...status}
+                query={items}
             />
             <StatCard
                 icon="siren"
                 label="Articles en rupture"
                 value={state.data && formatNumber(state.data.outOfStockItems.length)}
                 hint="Stock à zéro"
-                error={state.error}
-                onRetry={() => void state.refetch()}
+                query={state}
             />
         </div>
     )

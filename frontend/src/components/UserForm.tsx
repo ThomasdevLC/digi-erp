@@ -2,12 +2,13 @@ import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useCreateUser, useRoles, useUpdateUser } from '@/hooks/useUsers'
-import { ApiError } from '@/lib/http-client'
+import { fieldErrorsOf } from '@/lib/http-client'
 import { createUserSchema, roleName, updateUserSchema } from '@/schemas/user.schema'
 import type { User, UserFormInput } from '@/schemas/user.schema'
 import { ErrorAlert } from './ErrorAlert'
 import { Field } from './Field'
 import { FormDialog } from './FormDialog'
+import { QueryStatus } from './QueryStatus'
 
 interface UserFormProps {
     // User to update, a new one is created without it.
@@ -20,7 +21,7 @@ export function UserForm({ user, onClose }: UserFormProps) {
     const createUser = useCreateUser()
     const updateUser = useUpdateUser()
     const { error, isPending } = user ? updateUser : createUser
-    const fieldErrors = error instanceof ApiError ? error.fieldErrors : {}
+    const fieldErrors = fieldErrorsOf(error)
 
     const {
         register,
@@ -80,10 +81,7 @@ export function UserForm({ user, onClose }: UserFormProps) {
                 aria-describedby={messageOf('roles') ? 'roles-error' : undefined}
             >
                 <legend>Rôles</legend>
-                {roles.isPending && <p role="status">Chargement des rôles…</p>}
-                {roles.isError && (
-                    <ErrorAlert error={roles.error} onRetry={() => void roles.refetch()} />
-                )}
+                <QueryStatus query={roles} loading="Chargement des rôles…" />
                 {roles.data?.map(({ id, roleLabel }) => (
                     <label key={id}>
                         <input type="checkbox" value={roleLabel} {...register('roles')} />

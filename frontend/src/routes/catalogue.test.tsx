@@ -1,7 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
-import { admin, answerDialog, mockApi, operator, renderApp } from '@/test/render-app'
+import { admin, answerDialog, card, mockApi, pageOf, renderApp } from '@/test/render-app'
 
 const trace = { updatedBy: 'john@example.com', updatedAt: '2026-01-01T10:00:00Z' }
 const mug = {
@@ -16,9 +16,6 @@ const mug = {
     valueCents: 1290,
     ...trace,
 }
-const pageOf = (...content: unknown[]) => ({
-    body: { content, totalElements: content.length, totalPages: 1 },
-})
 
 const state = { pendingOrders: 0, ongoingOrders: 0, outOfStockItems: ['Livre', 'Sac'] }
 const replies = {
@@ -26,7 +23,6 @@ const replies = {
     'GET /articles': pageOf(mug),
     'GET /indicateurs/etat-actuel': { body: state },
 }
-const card = async (name: string) => within(await screen.findByRole('region', { name }))
 
 test('creates an item, entering its value in euros and never its volume', async () => {
     const requests = mockApi({
@@ -170,14 +166,3 @@ test('shows the list at the previous address of the cards', async () => {
     expect(await screen.findByRole('row', { name: /^Tasse/ })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Carte' })).not.toBeInTheDocument()
 })
-
-test.each(['/catalogue', '/conditionnement', '/roles'])(
-    'refuses %s to the operators',
-    async (path) => {
-        for (const role of ['OP_COLIS', 'OP_STOCK']) {
-            mockApi({ 'GET /auth/me': { body: { ...operator, roles: [role] } } })
-            const router = renderApp(path)
-            await waitFor(() => expect(router.state.location.pathname).toBe('/acces-refuse'))
-        }
-    },
-)

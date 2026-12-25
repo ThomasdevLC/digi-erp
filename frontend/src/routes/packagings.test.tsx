@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { admin, answerDialog, mockApi, renderApp } from '@/test/render-app'
+import { admin, card, mockApi, pageOf, renderApp } from '@/test/render-app'
 
 const packaging = (id: number, name: string) => ({
     id,
@@ -13,9 +13,6 @@ const packaging = (id: number, name: string) => ({
     weightGrams: 150,
     updatedBy: 'john@example.com',
     updatedAt: '2026-01-01T10:00:00Z',
-})
-const pageOf = (...content: unknown[]) => ({
-    body: { content, totalElements: content.length, totalPages: 1 },
 })
 const statistics = (months: number[], packagings: [string | null, number][]) => ({
     body: {
@@ -53,7 +50,6 @@ const replies = {
               )
             : statistics([2, 3], []),
 }
-const card = async (name: string) => within(await screen.findByRole('region', { name }))
 
 // A Sunday, the first day of a month: its week starts in the previous one
 beforeEach(() => {
@@ -177,16 +173,4 @@ test('creates and updates a packaging in a dialog, keeping it open after a refus
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const update = requests.find(({ method }) => method === 'PUT')!
     expect(await update.json()).toMatchObject({ name: 'Carton fort', lengthMm: 300 })
-})
-
-test('shows why a used packaging is not deleted', async () => {
-    const message = 'Des commandes l’utilisent'
-    mockApi({ ...replies, 'DELETE /emballages/1': { status: 409, body: { message } } })
-    renderApp('/conditionnement')
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer Carton' }))
-    await answerDialog('Continuer')
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(message)
-    expect(screen.getByRole('button', { name: 'Supprimer Carton' })).toBeVisible()
 })

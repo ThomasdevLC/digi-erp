@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { pageSchema, wholeNumber } from './reference.schema'
+import { postalAddressSchema } from './customer.schema'
+import { listSearchFields, wholeNumber } from './reference.schema'
 
 export const ORDER_STATUSES = {
     PENDING: 'En attente',
@@ -10,7 +11,7 @@ export const ORDER_STATUSES = {
 const integer = z.number().int()
 const statusSchema = z.enum(['PENDING', 'ONGOING', 'DONE'])
 
-const summaryFields = {
+export const orderSummarySchema = z.object({
     id: integer,
     customerId: integer,
     customerLastname: z.string(),
@@ -21,22 +22,11 @@ const summaryFields = {
     trackingNumber: z.string().nullable(),
     createdAt: z.string(),
     shippedAt: z.string().nullable(),
-}
+})
 
-export const orderPageSchema = pageSchema(z.object(summaryFields))
-
-export const orderSchema = z.object({
-    ...summaryFields,
+export const orderSchema = orderSummarySchema.extend({
     comment: z.string().nullable(),
-    deliveryAddress: z.object({
-        streetNumber: z.string(),
-        streetName: z.string(),
-        addition1: z.string().nullable(),
-        addition2: z.string().nullable(),
-        addition3: z.string().nullable(),
-        townName: z.string(),
-        postalCode: z.string(),
-    }),
+    deliveryAddress: postalAddressSchema,
     lines: z.array(
         z.object({
             itemId: integer,
@@ -92,14 +82,12 @@ export const packagingProposalSchema = z.object({
     ),
 })
 
-// Search kept in the address of the page, invalid values fall back to the defaults
 export const orderSearchSchema = z.object({
     // A number typed alone is read as such in the address
     search: z.coerce.string().optional().catch(undefined),
     status: statusSchema.optional().catch(undefined),
     sort: z.enum(['NUMBER', 'CUSTOMER']).optional().catch(undefined),
-    direction: z.enum(['ASC', 'DESC']).optional().catch(undefined),
-    page: z.number().int().min(1).optional().catch(undefined),
+    ...listSearchFields,
 })
 
 export const orderFormSchema = z.object({

@@ -5,17 +5,20 @@ import { formatDate, formatEuros, formatNumber } from '@/lib/format'
 import { StatusBadge } from './StatusBadge'
 import { Table } from './Table'
 
+const COLUMNS = ['Numéro', 'Statut', 'Créée le', 'Points', 'Valeur', 'Suivi']
+
 interface OrdersTableProps {
     orders: Awaited<ReturnType<typeof fetchOrders>>
-    headers: ReactNode
-    // Useless on the page of a customer
-    withCustomer?: boolean
+    // Without it, these are the orders of a single customer
+    sortableHeaders?: ReactNode
 }
 
-export const OrdersTable = ({ orders, headers, withCustomer = true }: OrdersTableProps) => (
-    <Table>
-        <caption>{formatNumber(orders.totalElements)} commande(s) trouvée(s)</caption>
-        <thead>{headers}</thead>
+export const OrdersTable = ({ orders, sortableHeaders }: OrdersTableProps) => (
+    <Table
+        caption={`${formatNumber(orders.totalElements)} commande(s) trouvée(s)`}
+        columns={sortableHeaders ? undefined : COLUMNS}
+    >
+        {sortableHeaders && <thead>{sortableHeaders}</thead>}
         <tbody>
             {orders.content.map((order) => (
                 <tr key={order.id}>
@@ -28,7 +31,7 @@ export const OrdersTable = ({ orders, headers, withCustomer = true }: OrdersTabl
                             {order.id}
                         </Link>
                     </td>
-                    {withCustomer && (
+                    {sortableHeaders && (
                         <td>
                             {order.customerFirstname} {order.customerLastname}
                         </td>

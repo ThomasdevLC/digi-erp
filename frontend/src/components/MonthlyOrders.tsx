@@ -1,72 +1,52 @@
 import { useParcelStatistics } from '@/hooks/useStatistics'
 import { formatMonth, formatNumber } from '@/lib/format'
 import { ErrorAlert } from './ErrorAlert'
-import dashboard from './Dashboard.module.css'
+import { Panel } from './Panel'
 import styles from './MonthlyOrders.module.css'
 
-const MONTHS = [
-    'Jan',
-    'Fév',
-    'Mar',
-    'Avr',
-    'Mai',
-    'Juin',
-    'Juil',
-    'Août',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Déc',
-]
+const MONTHS = 'Jan Fév Mar Avr Mai Juin Juil Août Sep Oct Nov Déc'.split(' ')
 const STEPS = [4, 3, 2, 1, 0]
 
 export function MonthlyOrders({ today }: { today: string }) {
     const year = today.slice(0, 4)
     const { data, error, refetch } = useParcelStatistics({ start: `${year}-01-01`, end: today })
     const total = data?.months.reduce((sum, { createdOrders }) => sum + createdOrders, 0)
+    const totalText = total === undefined ? '' : ` - Total : ${formatNumber(total)}`
 
     return (
-        <section className="panel" aria-labelledby="monthly-orders-title">
-            <header className={dashboard.header}>
-                <div>
-                    <h2 id="monthly-orders-title">Volume de commandes</h2>
-                    <p>
-                        Commandes créées par mois ({year})
-                        {total !== undefined && ` - Total : ${formatNumber(total)}`}
-                    </p>
-                </div>
-            </header>
-            <div className={dashboard.body}>
-                {error ? (
-                    <ErrorAlert error={error} onRetry={() => void refetch()} />
-                ) : !data ? (
-                    <p role="status">Chargement…</p>
-                ) : (
-                    <>
-                        <Chart values={data.months.map(({ createdOrders }) => createdOrders)} />
-                        <div className="visually-hidden">
-                            <table>
-                                <caption>Commandes créées par mois en {year}</caption>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Mois</th>
-                                        <th scope="col">Commandes créées</th>
+        <Panel
+            title="Volume de commandes"
+            subtitle={`Commandes créées par mois (${year})${totalText}`}
+        >
+            {error ? (
+                <ErrorAlert error={error} onRetry={() => void refetch()} />
+            ) : !data ? (
+                <p role="status">Chargement…</p>
+            ) : (
+                <>
+                    <Chart values={data.months.map(({ createdOrders }) => createdOrders)} />
+                    <div className="visually-hidden">
+                        <table>
+                            <caption>Commandes créées par mois en {year}</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Mois</th>
+                                    <th scope="col">Commandes créées</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {data.months.map(({ month, createdOrders }) => (
+                                    <tr key={month}>
+                                        <td>{formatMonth(month)}</td>
+                                        <td>{formatNumber(createdOrders)}</td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    {data.months.map(({ month, createdOrders }) => (
-                                        <tr key={month}>
-                                            <td>{formatMonth(month)}</td>
-                                            <td>{formatNumber(createdOrders)}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </>
-                )}
-            </div>
-        </section>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </>
+            )}
+        </Panel>
     )
 }
 

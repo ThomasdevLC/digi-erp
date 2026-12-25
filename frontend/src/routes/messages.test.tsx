@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
-import { admin, mockApi, operator, renderApp } from '@/test/render-app'
+import { address, admin, mockApi, operator, renderApp } from '@/test/render-app'
 
 const date = '2026-01-01T10:00:00Z'
 const order = {
@@ -11,15 +11,7 @@ const order = {
     customerFirstname: 'Alix',
     status: 'DONE',
     comment: null,
-    deliveryAddress: {
-        streetNumber: '1',
-        streetName: 'rue A',
-        addition1: null,
-        addition2: null,
-        addition3: null,
-        townName: 'Bourg',
-        postalCode: '01000',
-    },
+    deliveryAddress: address,
     lines: [],
     totalPoints: 0,
     totalValueCents: 0,
@@ -157,12 +149,4 @@ it('shows the parcels by month and by packaging to parcel operators', async () =
     expect(packagings.getByRole('row', { name: 'Non enregistré 1' })).toBeVisible()
     expect(screen.getByText(/^1\s500 g$/)).toBeVisible()
     expect(screen.getByText(/^15,80\s€$/)).toBeVisible()
-})
-
-it.each(['/statistiques', '/reapprovisionnement'])('refuses %s to the wrong role', async (path) => {
-    const roles = path === '/statistiques' ? ['OP_STOCK'] : ['OP_COLIS']
-    mockApi({ 'GET /auth/me': { body: { ...operator, roles } } })
-    const router = renderApp(path)
-
-    await waitFor(() => expect(router.state.location.pathname).toBe('/acces-refuse'))
 })

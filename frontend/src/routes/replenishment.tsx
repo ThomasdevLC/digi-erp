@@ -7,7 +7,7 @@ import { Field } from '@/components/Field'
 import { MessagePreview } from '@/components/MessagePreview'
 import { useReplenishment, useSendReplenishment } from '@/hooks/useMessages'
 import { checkAccess } from '@/lib/access'
-import { ApiError } from '@/lib/http-client'
+import { fieldErrorsOf } from '@/lib/http-client'
 import { Route as authenticatedRoute } from './authenticated'
 
 export const Route = createRoute({
@@ -42,7 +42,7 @@ function ReplenishmentPage() {
 function SendForm() {
     const [recipient, setRecipient] = useState('')
     const { mutate, error, isPending, isSuccess, reset } = useSendReplenishment()
-    const fieldError = error instanceof ApiError ? error.fieldErrors.recipient : undefined
+    const fieldError = fieldErrorsOf(error).recipient
 
     const send = (event: SubmitEvent) => {
         event.preventDefault()

@@ -5,8 +5,6 @@
   border: 0;
   border-radius: 16px;
   background-color: var(--color-surface);
-  color: inherit;
-  font-size: 0.875rem;
 }
 
 .dialog[open] {
@@ -20,10 +18,6 @@
 
 .dialog[data-size='large'] {
   --width: 640px;
-}
-
-.dialog::backdrop {
-  background-color: rgb(46 58 69 / 50%);
 }
 
 .header {

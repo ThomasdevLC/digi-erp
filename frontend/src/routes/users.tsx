@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { createRoute } from '@tanstack/react-router'
 import { Avatar } from '@/components/Avatar'
+import { CreateButton } from '@/components/CreateButton'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { Icon } from '@/components/Icon'
+import { PageHeader } from '@/components/PageHeader'
 import { Pagination } from '@/components/Pagination'
+import { QueryStatus } from '@/components/QueryStatus'
 import { RoleBadges } from '@/components/RoleBadges'
 import { SearchField } from '@/components/SearchField'
 import { StatCard } from '@/components/StatCard'
@@ -11,6 +14,7 @@ import { Table } from '@/components/Table'
 import { UserForm } from '@/components/UserForm'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useUpdateUser, useUsers } from '@/hooks/useUsers'
+import { useLocalList } from '@/hooks/useLocalList'
 import { checkAccess } from '@/lib/access'
 import { formatNumber } from '@/lib/format'
 import { fullName } from '@/schemas/user.schema'
@@ -18,7 +22,7 @@ import type { User } from '@/schemas/user.schema'
 import { Route as authenticatedRoute } from './authenticated'
 import styles from './users.module.css'
 
-const PAGE_SIZE = 10
+const COLUMNS = ['Utilisateur', 'Email', 'Rôles', 'Statut', 'Actions']
 
 export const Route = createRoute({
     getParentRoute: () => authenticatedRoute,
@@ -33,12 +37,10 @@ function UsersPage() {
 
     return (
         <>
-            <div className="page-header">
-                <div>
-                    <h1>Gestion des utilisateurs</h1>
-                    <p>Gérez les comptes et les rôles de votre équipe</p>
-                </div>
-            </div>
+            <PageHeader
+                title="Gestion des utilisateurs"
+                subtitle="Gérez les comptes et les rôles de votre équipe"
+            />
             {users.data && <UserCards users={users.data} />}
             {edited && (
                 <UserForm
@@ -46,10 +48,7 @@ function UsersPage() {
                     onClose={() => setEdited(null)}
                 />
             )}
-            {users.isPending && <p role="status">Chargement…</p>}
-            {users.isError && (
-                <ErrorAlert error={users.error} onRetry={() => void users.refetch()} />
-            )}
+            <QueryStatus query={users} />
             {users.data && <UserList users={users.data} onEdit={setEdited} />}
         </>
     )
@@ -94,14 +93,8 @@ interface UserListProps {
 function UserList({ users, onEdit }: UserListProps) {
     const { confirm, dialog } = useConfirm()
     const updateUser = useUpdateUser()
-    const [search, setSearch] = useState({ text: '', page: 1 })
 
-    const found = users.filter((user) =>
-        `${fullName(user)} ${user.email}`.toLowerCase().includes(search.text.toLowerCase()),
-    )
-    const totalPages = Math.ceil(found.length / PAGE_SIZE)
-    // The list may have become shorter
-    const page = Math.min(search.page, Math.max(totalPages, 1))
+    const list = useLocalList(users, (user) => `${fullName(user)} ${user.email}`)
 
     const toggle = async (user: User) => {
         const confirmed =
@@ -118,40 +111,21 @@ function UserList({ users, onEdit }: UserListProps) {
         <section className="panel" aria-label="Utilisateurs">
             {dialog}
             <div className="toolbar">
-                <SearchField
-                    label="Rechercher un utilisateur"
-                    placeholder="Rechercher un utilisateur"
-                    value={search.text}
-                    onSearch={(text) => setSearch({ text, page: 1 })}
-                />
-                <button
-                    type="button"
-                    className="button-accent button-small"
-                    onClick={() => onEdit('new')}
-                >
-                    <Icon name="plus" size={16} />
-                    Créer un utilisateur
-                </button>
+                <SearchField label="Rechercher un utilisateur" {...list.search} />
+                <CreateButton label="Créer un utilisateur" onClick={() => onEdit('new')} />
             </div>
             {updateUser.error && <ErrorAlert error={updateUser.error} />}
-            {found.length === 0 ? (
+            {list.total === 0 ? (
                 <p role="status">Aucun utilisateur trouvé.</p>
             ) : (
-                <Table>
-                    <caption>{formatNumber(found.length)} utilisateur(s) trouvé(s)</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">Utilisateur</th>
-                            <th scope="col">Email</th>
-                            <th scope="col">Rôles</th>
-                            <th scope="col">Statut</th>
-                            <th scope="col">Actions</th>
-                        </tr>
-                    </thead>
+                <Table
+                    caption={`${formatNumber(list.total)} utilisateur(s) trouvé(s)`}
+                    columns={COLUMNS}
+                >
                     <tbody>
-                        {found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((user) => (
+                        {list.rows.map((user) => (
                             <tr key={user.id}>
-                                <td className={styles.name}>
+                                <td className="person">
                                     <Avatar name={fullName(user)} />
                                     {fullName(user)}
                                 </td>
@@ -184,11 +158,7 @@ function UserList({ users, onEdit }: UserListProps) {
                     </tbody>
                 </Table>
             )}
-            <Pagination
-                page={page}
-                totalPages={totalPages}
-                onChange={(newPage) => setSearch({ ...search, page: newPage })}
-            />
+            <Pagination {...list.pagination} />
         </section>
     )
 }

@@ -6,11 +6,10 @@ interface SearchFieldProps {
     label: string
     value: string
     onSearch: (text: string) => void
-    placeholder?: string
 }
 
 // Waits for the end of the typing before searching
-export function SearchField({ label, value, onSearch, placeholder }: SearchFieldProps) {
+export function SearchField({ label, value, onSearch }: SearchFieldProps) {
     const [typed, setTyped] = useState(value)
     const search = useEffectEvent((text: string) => {
         if (text !== value) onSearch(text)
@@ -25,7 +24,7 @@ export function SearchField({ label, value, onSearch, placeholder }: SearchField
         <Field
             label={label}
             type="search"
-            placeholder={placeholder}
+            placeholder={label}
             value={typed}
             onChange={(event) => setTyped(event.target.value)}
         />

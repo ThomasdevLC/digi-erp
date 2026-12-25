@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { startOfMonth } from '@/lib/dates'
 import { toParisDay } from '@/lib/format'
 
 const integer = z.number().int()
@@ -43,7 +44,7 @@ export interface Period {
 // Current month by default
 export function toPeriod(search: Partial<Period>): Period {
     const today = toParisDay(new Date())
-    const { start = `${today.slice(0, 8)}01`, end = today } = search
+    const { start = startOfMonth(today), end = today } = search
     return { start, end }
 }
 

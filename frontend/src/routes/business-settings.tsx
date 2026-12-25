@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { createRoute, Link, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
+import { PageHeader } from '@/components/PageHeader'
 import { ShippingFeesSection, TownsSection } from '@/components/references'
 import { SettingsSection } from '@/components/SettingsSection'
 import { checkAccess } from '@/lib/access'
@@ -38,12 +39,10 @@ function BusinessSettingsPage() {
 
     return (
         <>
-            <div className="page-header">
-                <div>
-                    <h1>Paramètres métier</h1>
-                    <p>Gérez les communes, les frais d’envoi et les règles de calcul</p>
-                </div>
-            </div>
+            <PageHeader
+                title="Paramètres métier"
+                subtitle="Gérez les communes, les frais d’envoi et les règles de calcul"
+            />
             <nav aria-label="Référentiels" className="tabs">
                 {sectionSchema.options.map((option) => (
                     <Link

@@ -3,6 +3,7 @@ import { useOrders } from '@/hooks/useOrders'
 import { formatDate } from '@/lib/format'
 import { Avatar } from './Avatar'
 import { ErrorAlert } from './ErrorAlert'
+import { Panel } from './Panel'
 import { StatusBadge } from './StatusBadge'
 import { Table } from './Table'
 import styles from './Dashboard.module.css'
@@ -14,11 +15,11 @@ export function RecentOrders() {
     const { data, error, refetch } = useOrders({})
 
     return (
-        <section className="panel" aria-labelledby="recent-orders-title">
-            <header className={styles.header}>
-                <h2 id="recent-orders-title">Commandes récentes</h2>
-                <Link to="/commandes">Voir toutes les commandes</Link>
-            </header>
+        <Panel
+            title="Commandes récentes"
+            link={<Link to="/commandes">Voir toutes les commandes</Link>}
+            isFlush
+        >
             {error ? (
                 <div className={styles.body}>
                     <ErrorAlert error={error} onRetry={() => void refetch()} />
@@ -30,7 +31,7 @@ export function RecentOrders() {
             ) : data.content.length === 0 ? (
                 <p className={styles.body}>Aucune commande.</p>
             ) : (
-                <Table aria-labelledby="recent-orders-title">
+                <Table aria-label="Commandes récentes">
                     <thead className="visually-hidden">
                         <tr>
                             <th scope="col">Numéro</th>
@@ -53,7 +54,7 @@ export function RecentOrders() {
                                             {order.id}
                                         </Link>
                                     </td>
-                                    <td className={styles.person}>
+                                    <td className="person">
                                         <Avatar name={customer} />
                                         {customer}
                                     </td>
@@ -67,6 +68,6 @@ export function RecentOrders() {
                     </tbody>
                 </Table>
             )}
-        </section>
+        </Panel>
     )
 }

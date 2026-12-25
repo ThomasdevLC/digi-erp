@@ -4,11 +4,17 @@ import { eurosToCents } from '@/lib/format'
 const trace = { updatedBy: z.string(), updatedAt: z.string() }
 const integer = z.number().int()
 
+// Search kept in the address of the page, invalid values fall back to the defaults
+export const listSearchFields = {
+    direction: z.enum(['ASC', 'DESC']).optional().catch(undefined),
+    page: integer.min(1).optional().catch(undefined),
+}
+
 export const pageSchema = <T extends z.ZodType>(content: T) =>
     z.object({
         content: z.array(content),
-        totalElements: z.number().int(),
-        totalPages: z.number().int(),
+        totalElements: integer,
+        totalPages: integer,
     })
 
 export interface PageOf<T> {
@@ -62,7 +68,7 @@ export const settingSchema = z.object({
 })
 
 // Forms hold text, their schemas turn it into the numbers expected by the API
-const text = (max: number) =>
+export const text = (max: number) =>
     z.string().trim().min(1, 'Ce champ est requis').max(max, `${max} caractères maximum`)
 
 export const wholeNumber = (min: number, max: number) =>

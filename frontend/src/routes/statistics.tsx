@@ -90,14 +90,10 @@ function Activity({ period }: { period: Period }) {
                         <dd>{formatEuros(activity.shippingCents)}</dd>
                     </dl>
                     {activity.topItems.length > 0 && (
-                        <Table>
-                            <caption>Articles les plus expédiés</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">Article</th>
-                                    <th scope="col">Quantité</th>
-                                </tr>
-                            </thead>
+                        <Table
+                            caption="Articles les plus expédiés"
+                            columns={['Article', 'Quantité']}
+                        >
                             <tbody>
                                 {activity.topItems.map(({ itemId, itemName, quantity }) => (
                                     <tr key={itemId}>

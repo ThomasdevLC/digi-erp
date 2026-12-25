@@ -1,9 +1,9 @@
 import { useId } from 'react'
 import { createRoute, Link } from '@tanstack/react-router'
-import { ErrorAlert } from '@/components/ErrorAlert'
 import { Icon } from '@/components/Icon'
 import { OrdersTable } from '@/components/OrdersTable'
-import { Pagination } from '@/components/Pagination'
+import { PageHeader } from '@/components/PageHeader'
+import { PagedList } from '@/components/PagedList'
 import { SearchField } from '@/components/SearchField'
 import { SortableHeaders } from '@/components/SortableHeaders'
 import { useOrders } from '@/hooks/useOrders'
@@ -38,17 +38,14 @@ function OrdersPage() {
 
     return (
         <>
-            <div className="page-header">
-                <div>
-                    <h1>Commandes</h1>
-                    <p>Suivez les commandes, de leur création à leur expédition</p>
-                </div>
-            </div>
+            <PageHeader
+                title="Commandes"
+                subtitle="Suivez les commandes, de leur création à leur expédition"
+            />
             <section className="panel" aria-label="Commandes">
                 <div className="toolbar">
                     <SearchField
                         label="Rechercher par numéro ou nom du client"
-                        placeholder="Rechercher par numéro ou nom du client"
                         value={search.search ?? ''}
                         onSearch={(text) =>
                             void navigate({
@@ -86,35 +83,30 @@ function OrdersPage() {
                         Créer une commande
                     </Link>
                 </div>
-                {orders.isPending && <p role="status">Chargement…</p>}
-                {orders.isError && (
-                    <ErrorAlert error={orders.error} onRetry={() => void orders.refetch()} />
-                )}
-                {orders.data?.content.length === 0 && <p role="status">Aucune commande trouvée.</p>}
-                {orders.data && orders.data.content.length > 0 && (
-                    <OrdersTable
-                        orders={orders.data}
-                        headers={
-                            <SortableHeaders
-                                columns={COLUMNS}
-                                sort={search.sort ?? 'NUMBER'}
-                                direction={search.direction ?? 'DESC'}
-                                onSort={(sort, direction) =>
-                                    void navigate({
-                                        search: { ...search, sort, direction, page: undefined },
-                                    })
-                                }
-                            />
-                        }
-                    />
-                )}
-                {orders.data && (
-                    <Pagination
-                        page={search.page ?? 1}
-                        totalPages={orders.data.totalPages}
-                        onChange={(page) => void navigate({ search: { ...search, page } })}
-                    />
-                )}
+                <PagedList
+                    query={orders}
+                    page={search.page ?? 1}
+                    empty="Aucune commande trouvée."
+                    onPageChange={(page) => void navigate({ search: { ...search, page } })}
+                >
+                    {(data) => (
+                        <OrdersTable
+                            orders={data}
+                            sortableHeaders={
+                                <SortableHeaders
+                                    columns={COLUMNS}
+                                    sort={search.sort ?? 'NUMBER'}
+                                    direction={search.direction ?? 'DESC'}
+                                    onSort={(sort, direction) =>
+                                        void navigate({
+                                            search: { ...search, sort, direction, page: undefined },
+                                        })
+                                    }
+                                />
+                            }
+                        />
+                    )}
+                </PagedList>
             </section>
         </>
     )

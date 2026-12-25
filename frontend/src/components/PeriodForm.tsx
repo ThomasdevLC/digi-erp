@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { ApiError } from '@/lib/http-client'
+import { fieldErrorsOf } from '@/lib/http-client'
 import type { Period } from '@/schemas/statistics.schema'
 import { ErrorAlert } from './ErrorAlert'
 import { Field } from './Field'
@@ -15,7 +15,7 @@ interface PeriodFormProps {
 // The API checks the period and explains what is wrong
 export function PeriodForm({ period, error, onShow, onRetry }: PeriodFormProps) {
     const [typed, setTyped] = useState(period)
-    const fieldErrors = error instanceof ApiError ? error.fieldErrors : {}
+    const fieldErrors = fieldErrorsOf(error)
     const hasFieldErrors = Object.keys(fieldErrors).length > 0
 
     const show = (event: SubmitEvent) => {

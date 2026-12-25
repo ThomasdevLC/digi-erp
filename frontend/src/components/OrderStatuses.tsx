@@ -2,7 +2,7 @@ import { useOrders } from '@/hooks/useOrders'
 import { formatNumber } from '@/lib/format'
 import { ORDER_STATUSES } from '@/schemas/order.schema'
 import { ErrorAlert } from './ErrorAlert'
-import dashboard from './Dashboard.module.css'
+import { Panel } from './Panel'
 import styles from './OrderStatuses.module.css'
 
 export function OrderStatuses() {
@@ -20,23 +20,18 @@ export function OrderStatuses() {
     }))
 
     return (
-        <section className="panel" aria-labelledby="order-statuses-title">
-            <header className={dashboard.header}>
-                <h2 id="order-statuses-title">Statut des commandes</h2>
-            </header>
-            <div className={dashboard.body}>
-                {failed ? (
-                    <ErrorAlert
-                        error={failed.error}
-                        onRetry={() => all.forEach(({ refetch }) => void refetch())}
-                    />
-                ) : isLoaded ? (
-                    <Breakdown statuses={statuses} />
-                ) : (
-                    <p role="status">Chargement…</p>
-                )}
-            </div>
-        </section>
+        <Panel title="Statut des commandes">
+            {failed ? (
+                <ErrorAlert
+                    error={failed.error}
+                    onRetry={() => all.forEach(({ refetch }) => void refetch())}
+                />
+            ) : isLoaded ? (
+                <Breakdown statuses={statuses} />
+            ) : (
+                <p role="status">Chargement…</p>
+            )}
+        </Panel>
     )
 }
 

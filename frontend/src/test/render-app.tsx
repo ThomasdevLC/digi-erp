@@ -19,6 +19,21 @@ export const admin = {
 }
 export const operator = { ...admin, id: 2, email: 'anna@example.com', roles: ['OP_COLIS'] }
 
+export const address = {
+    streetNumber: '1',
+    streetName: 'rue A',
+    addition1: null,
+    addition2: null,
+    addition3: null,
+    townName: 'Bourg',
+    postalCode: '01000',
+}
+
+// The reply of a list which holds on a single page
+export const pageOf = (...content: unknown[]) => ({
+    body: { content, totalElements: content.length, totalPages: 1 },
+})
+
 // Answers the API calls from "METHOD /path", and returns the requests received.
 export function mockApi(replies: Record<string, Reply>) {
     const requests: Request[] = []
@@ -48,6 +63,8 @@ export function renderApp(path: string, { token = 'jwt' }: { token?: string | nu
     )
     return router
 }
+
+export const card = async (name: string) => within(await screen.findByRole('region', { name }))
 
 export async function answerDialog(answer: 'Continuer' | 'Revenir' | 'Fermer') {
     const dialog = within(await screen.findByRole('dialog'))
