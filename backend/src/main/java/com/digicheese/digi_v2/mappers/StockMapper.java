@@ -14,6 +14,7 @@ public class StockMapper {
                 item.getName(),
                 stock.getQuantity(),
                 item.getPoints(),
+                item.getValueCents(),
                 item.getWeightGrams(),
                 item.getLengthMm(),
                 item.getWidthMm(),

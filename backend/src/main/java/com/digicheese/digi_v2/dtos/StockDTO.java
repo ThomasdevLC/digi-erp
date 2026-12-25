@@ -6,6 +6,7 @@ public record StockDTO(
         String itemName,
         int quantity,
         int points,
+        int valueCents,
         int weightGrams,
         int lengthMm,
         int widthMm,

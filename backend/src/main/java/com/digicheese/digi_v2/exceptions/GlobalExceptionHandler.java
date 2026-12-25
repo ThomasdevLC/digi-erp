@@ -118,7 +118,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponseDTO> handleBusinessRule(
             BusinessRuleException exception, HttpServletRequest request) {
         logger.warn("Règle métier non respectée sur {} : {}", request.getRequestURI(), exception.getMessage());
-        return build(HttpStatus.UNPROCESSABLE_CONTENT, exception.getMessage(), request);
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
+                .body(new ErrorResponseDTO(
+                        Instant.now(),
+                        HttpStatus.UNPROCESSABLE_CONTENT.value(),
+                        HttpStatus.UNPROCESSABLE_CONTENT.getReasonPhrase(),
+                        exception.getMessage(),
+                        request.getRequestURI(),
+                        exception.getFieldErrors()));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

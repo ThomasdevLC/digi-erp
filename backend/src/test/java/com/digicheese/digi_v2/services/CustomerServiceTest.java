@@ -10,6 +10,7 @@ import com.digicheese.digi_v2.dtos.AddressDTO;
 import com.digicheese.digi_v2.dtos.AddressInputDTO;
 import com.digicheese.digi_v2.dtos.CustomerDTO;
 import com.digicheese.digi_v2.dtos.CustomerInputDTO;
+import com.digicheese.digi_v2.exceptions.BusinessConflictException;
 import com.digicheese.digi_v2.exceptions.BusinessRuleException;
 import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
 import com.digicheese.digi_v2.models.Address;
@@ -18,6 +19,7 @@ import com.digicheese.digi_v2.models.HistoryAction;
 import com.digicheese.digi_v2.models.HistoryType;
 import com.digicheese.digi_v2.models.Town;
 import com.digicheese.digi_v2.repositories.CustomerRepository;
+import com.digicheese.digi_v2.repositories.OrderRepository;
 import com.digicheese.digi_v2.repositories.TownRepository;
 import java.util.List;
 import java.util.Optional;
@@ -37,6 +39,9 @@ class CustomerServiceTest {
 
     @Mock
     private TownRepository townRepository;
+
+    @Mock
+    private OrderRepository orderRepository;
 
     @Mock
     private IHistoryService historyService;
@@ -103,6 +108,15 @@ class CustomerServiceTest {
     @Test
     void refusesAnUnknownCustomer() {
         assertThatThrownBy(() -> customerService.getHistory(5)).isInstanceOf(ResourceNotFoundException.class);
+        verifyNoInteractions(historyService);
+    }
+
+    @Test
+    void refusesToDeleteACustomerWithOrders() {
+        when(customerRepository.findById(1)).thenReturn(Optional.of(customerWithAddresses(10)));
+        when(orderRepository.existsByCustomerId(1)).thenReturn(true);
+
+        assertThatThrownBy(() -> customerService.delete(1)).isInstanceOf(BusinessConflictException.class);
         verifyNoInteractions(historyService);
     }
 

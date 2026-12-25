@@ -9,6 +9,7 @@ import com.digicheese.digi_v2.models.HistoryType;
 import com.digicheese.digi_v2.models.Item;
 import com.digicheese.digi_v2.models.Stock;
 import com.digicheese.digi_v2.repositories.ItemRepository;
+import com.digicheese.digi_v2.repositories.OrderRepository;
 import com.digicheese.digi_v2.repositories.StockRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,11 +21,17 @@ public class ItemService extends AbstractReferenceService<Item, ItemInputDTO, It
 
     private final ItemRepository itemRepository;
     private final StockRepository stockRepository;
+    private final OrderRepository orderRepository;
 
-    public ItemService(ItemRepository itemRepository, StockRepository stockRepository, IHistoryService historyService) {
+    public ItemService(
+            ItemRepository itemRepository,
+            StockRepository stockRepository,
+            OrderRepository orderRepository,
+            IHistoryService historyService) {
         super(itemRepository, historyService, HistoryType.ITEM);
         this.itemRepository = itemRepository;
         this.stockRepository = stockRepository;
+        this.orderRepository = orderRepository;
     }
 
     @Override
@@ -84,6 +91,10 @@ public class ItemService extends AbstractReferenceService<Item, ItemInputDTO, It
 
     @Override
     protected void beforeDeletion(Item item) {
+        if (orderRepository.existsByLinesItemId(item.getId())) {
+            throw new BusinessConflictException(
+                    "L'article " + item.getName() + " ne peut pas être supprimé : des commandes l'utilisent");
+        }
         stockRepository.findLockedByItemId(item.getId()).ifPresent(stock -> {
             if (stock.getQuantity() > 0) {
                 throw new BusinessConflictException("L'article " + item.getName()
