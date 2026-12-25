@@ -20,6 +20,23 @@ export function fetchReferences<T>(
     return request(`${path}?${params}`, pageSchema(schema))
 }
 
+const MAX_PAGE_SIZE = 100
+
+// A figure about the whole list needs every page of it, or fails
+export async function fetchAllReferences<T>(path: string, schema: z.ZodType<T>): Promise<T[]> {
+    const fetchPage = (page: number) =>
+        request(`${path}?page=${page}&size=${MAX_PAGE_SIZE}`, pageSchema(schema))
+    const first = await fetchPage(0)
+    const others = await Promise.all(
+        Array.from({ length: Math.max(first.totalPages - 1, 0) }, (_, index) =>
+            fetchPage(index + 1),
+        ),
+    )
+    const all = [first, ...others].flatMap(({ content }) => content)
+    if (all.length !== first.totalElements) throw new Error('The list changed during the reading')
+    return all
+}
+
 export const saveReference = <T>(
     path: string,
     schema: z.ZodType<T>,

@@ -20,6 +20,13 @@ export const MENU = [
         icon: 'administration',
         pages: [
             { to: '/utilisateurs', label: 'Utilisateurs', icon: 'user', roles: ['ADMIN'] },
+            { to: '/catalogue', label: 'Catalogue', icon: 'catalogue', roles: ['ADMIN'] },
+            {
+                to: '/conditionnement',
+                label: 'Conditionnement',
+                icon: 'packaging',
+                roles: ['ADMIN'],
+            },
             {
                 to: '/parametres-metier',
                 label: 'Paramètres métier',

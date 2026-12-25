@@ -88,6 +88,11 @@
     flex-shrink: 0;
   }
 
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
   a {
     color: var(--color-primary);
     font-weight: 500;
@@ -353,6 +358,69 @@
 
   .button-accent:hover:not(:disabled) {
     background-color: color-mix(in srgb, var(--color-secondary-strong) 85%, black);
+  }
+
+  .button-small {
+    min-height: 33px;
+    padding: 0.25rem 1rem;
+    border-radius: 9px;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+  }
+
+  /* Search on the left, creation on the right, above the list of the same panel */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .toolbar .field {
+    flex: 1 1 14rem;
+    margin: 0;
+  }
+
+  /* The placeholder shows the same text */
+  .toolbar .field label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .toolbar .field input {
+    min-height: 36px;
+    padding: 0.25rem 0.875rem;
+    border-width: 1px;
+    border-radius: 9px;
+    font-size: 0.875rem;
+  }
+
+  .panel > :is(p, .pagination, .error, .note) {
+    margin: 0;
+    padding: 0.75rem 1rem;
+  }
+
+  .panel > .error {
+    margin: 0 0.75rem 0.75rem;
+  }
+
+  .padded {
+    padding: 1.25rem;
+  }
+
+  .padded form + form {
+    margin-top: 1.5rem;
+  }
+
+  .note {
+    color: var(--color-muted);
+    font-size: 0.875rem;
   }
 
   .button-danger {

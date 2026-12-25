@@ -5,7 +5,7 @@ import styles from './ConfirmDialog.module.css'
 export interface Confirmation {
     title?: string
     message: string
-    // Something is lost for good
+    // Something is lost or cut off
     danger?: boolean
 }
 
@@ -37,7 +37,7 @@ export function ConfirmDialog({
             aria-describedby={`${id}-message`}
             onClose={(event) => onAnswer(event.currentTarget.returnValue === CONFIRMED)}
         >
-            <h2 id={`${id}-title`}>{title}</h2>
+            <h2 id={`${id}-title`}>{title.replace(' ?', '\u00a0?')}</h2>
             <p id={`${id}-message`}>{message}</p>
             <div className={styles.buttons}>
                 <button type="button" onClick={() => close()}>

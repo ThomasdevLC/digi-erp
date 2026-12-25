@@ -5,6 +5,7 @@ import { useAuthStore } from '@/store/auth.store'
 import { Route as rootRoute } from './routes/__root'
 import { Route as authenticatedRoute } from './routes/authenticated'
 import { Route as businessSettingsRoute } from './routes/business-settings'
+import { Route as catalogueRoute } from './routes/catalogue'
 import { Route as customerRoute } from './routes/customer'
 import { Route as customersRoute } from './routes/customers'
 import { Route as forbiddenRoute } from './routes/forbidden'
@@ -16,6 +17,7 @@ import { Route as ordersRoute } from './routes/orders'
 import { Route as inventoriesRoute } from './routes/inventories'
 import { Route as inventoryRoute } from './routes/inventory'
 import { Route as newInventoryRoute } from './routes/new-inventory'
+import { Route as packagingsRoute } from './routes/packagings'
 import { Route as parcelStatisticsRoute } from './routes/parcel-statistics'
 import { Route as replenishmentRoute } from './routes/replenishment'
 import { Route as statisticsRoute } from './routes/statistics'
@@ -41,6 +43,8 @@ const routeTree = rootRoute.addChildren([
         statisticsRoute,
         stockRoute,
         stocksRoute,
+        catalogueRoute,
+        packagingsRoute,
         businessSettingsRoute,
         forbiddenRoute,
     ]),
