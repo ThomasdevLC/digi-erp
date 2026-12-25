@@ -90,8 +90,8 @@ public class UserService implements IUserService {
             user.setEmail(normalizedEmail);
         }
 
-        if (dto.getPassword() != null && !dto.getPassword().trim().isEmpty()) {
-            user.setPassword(passwordEncoder.encode(dto.getPassword().trim()));
+        if (dto.getPassword() != null) {
+            user.setPassword(passwordEncoder.encode(dto.getPassword()));
         }
 
         User updated = userRepository.save(user);
