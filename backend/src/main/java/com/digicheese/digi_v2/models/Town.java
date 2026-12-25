@@ -2,18 +2,11 @@ package com.digicheese.digi_v2.models;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "towns")
 public class Town extends AuditedEntity {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
 
     @Column(nullable = false, length = 100)
     private String name;
@@ -26,11 +19,6 @@ public class Town extends AuditedEntity {
     public Town(String name, String postalCode) {
         this.name = name;
         this.postalCode = postalCode;
-    }
-
-    @Override
-    public Integer getId() {
-        return id;
     }
 
     public String getName() {
