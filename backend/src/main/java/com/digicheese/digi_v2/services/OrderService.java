@@ -27,8 +27,6 @@ import com.digicheese.digi_v2.repositories.CustomerRepository;
 import com.digicheese.digi_v2.repositories.OrderRepository;
 import com.digicheese.digi_v2.repositories.OrderSpecifications;
 import com.digicheese.digi_v2.repositories.StockRepository;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -180,7 +178,8 @@ public class OrderService implements IOrderService {
             throw new BusinessRuleException("Un article ne peut apparaître qu'une fois dans une commande");
         }
         Map<Integer, Stock> stocks = findStocks(itemIds);
-        checkStock(inputs, stocks);
+        // Only a check: the stock is taken when the packaging is validated
+        StockService.checkQuantities(inputs, stocks);
 
         Map<Integer, OrderLine> existingLines = order.getLines().stream()
                 .collect(Collectors.toMap(line -> line.getItem().getId(), Function.identity()));
@@ -198,28 +197,6 @@ public class OrderService implements IOrderService {
             }
         }
         return changed;
-    }
-
-    // Only a check: the stock is taken when the packaging is validated
-    private static void checkStock(List<OrderLineInputDTO> inputs, Map<Integer, Stock> stocks) {
-        List<String> shortages = new ArrayList<>();
-        Map<String, String> fieldErrors = new LinkedHashMap<>();
-        for (int i = 0; i < inputs.size(); i++) {
-            OrderLineInputDTO input = inputs.get(i);
-            Stock stock = stocks.get(input.itemId());
-            if (stock == null) {
-                throw new BusinessRuleException(
-                        "Un article de la commande n'existe pas", Map.of("lines[" + i + "].itemId", "Article inconnu"));
-            }
-            if (stock.getQuantity() < input.quantity()) {
-                String shortage = "demandé " + input.quantity() + ", disponible " + stock.getQuantity();
-                shortages.add(stock.getItem().getName() + " (" + shortage + ")");
-                fieldErrors.put("lines[" + i + "].quantity", "Stock insuffisant : " + shortage);
-            }
-        }
-        if (!shortages.isEmpty()) {
-            throw new BusinessRuleException("Stock insuffisant : " + String.join(", ", shortages), fieldErrors);
-        }
     }
 
     private static DeliveryAddress copyAddress(Customer customer, Integer addressId) {

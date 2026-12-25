@@ -4,6 +4,7 @@ public enum HistoryType {
     CUSTOMER,
     ORDER,
     ITEM,
+    STOCK,
     PACKAGING,
     TOWN,
     SHIPPING_FEE,

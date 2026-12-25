@@ -1,6 +1,6 @@
 import { request } from '@/lib/http-client'
 import { historySchema } from '@/schemas/customer.schema'
-import { orderPageSchema, orderSchema } from '@/schemas/order.schema'
+import { orderPageSchema, orderSchema, packagingProposalSchema } from '@/schemas/order.schema'
 import type { OrderFormOutput, OrderSearch } from '@/schemas/order.schema'
 
 const PAGE_SIZE = 10
@@ -31,6 +31,15 @@ export const createOrder = (customerId: number, form: OrderFormOutput) =>
 
 export const updateOrder = (id: number, form: OrderFormOutput) =>
     request(`/commandes/${id}`, orderSchema, { method: 'PUT', body: toBody(form) })
+
+export const calculatePackaging = (id: number) =>
+    request(`/commandes/${id}/conditionnement`, packagingProposalSchema)
+
+export const validatePackaging = (id: number, packagingId: number) =>
+    request(`/commandes/${id}/conditionnement`, orderSchema, {
+        method: 'POST',
+        body: { packagingId },
+    })
 
 export const shipOrder = (id: number, trackingNumber: string) =>
     request(`/commandes/${id}/expedition`, orderSchema, {
