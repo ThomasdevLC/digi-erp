@@ -19,9 +19,9 @@ for (const { role, account, links } of [
     {
         role: 'ADMIN',
         account: ADMIN,
-        links: ['Accueil', 'Utilisateurs', 'Clients', 'Stocks', 'Paramètres métier'],
+        links: ['Accueil', 'Utilisateurs', 'Clients', 'Commandes', 'Stocks', 'Paramètres métier'],
     },
-    { role: 'OP_COLIS', account: OP_COLIS, links: ['Accueil', 'Clients', 'Stocks'] },
+    { role: 'OP_COLIS', account: OP_COLIS, links: ['Accueil', 'Clients', 'Commandes', 'Stocks'] },
     { role: 'OP_STOCK', account: OP_STOCK, links: ['Accueil', 'Stocks'] },
 ]) {
     test(`${role} logs in, keeps the session after a reload and logs out`, async ({ page }) => {
@@ -167,7 +167,7 @@ test('a customer is created with an address and its history', async ({ page }) =
     await page.getByLabel('Numéro').fill('3 ter')
     await page.getByLabel('Voie').fill('rue des Lilas')
     await page.getByLabel('Rechercher une commune').fill('010')
-    await expect(page.getByText('1 commune(s) trouvée(s)')).toBeVisible()
+    await expect(page.getByText('1 résultat(s)')).toBeVisible()
     await page.getByLabel('Commune', { exact: true }).selectOption('01000 Bourg-en-Bresse')
     await page.getByRole('button', { name: 'Enregistrer' }).click()
 
@@ -181,11 +181,52 @@ test('a customer is created with an address and its history', async ({ page }) =
     await expect(page.locator('tbody tr')).toHaveCount(1)
 })
 
-test('customers are hidden from stock operators', async ({ page }) => {
+test('customers and orders are hidden from stock operators', async ({ page }) => {
     await logIn(page, OP_STOCK)
     await expect(menu(page)).toBeVisible()
 
-    await page.goto('/clients/1')
+    for (const path of ['/clients/1', '/commandes', '/commandes/nouvelle']) {
+        await page.goto(path)
+        await expect(page.getByRole('heading', { name: 'Accès refusé' })).toBeVisible()
+    }
+})
 
-    await expect(page.getByRole('heading', { name: 'Accès refusé' })).toBeVisible()
+test('an order is refused without enough stock, then created from a customer', async ({ page }) => {
+    await logIn(page, OP_COLIS)
+    await menu(page).getByRole('link', { name: 'Clients' }).click()
+    await page.getByRole('link', { name: 'Ouvrir la fiche de Alix Durand' }).click()
+    await page.getByRole('link', { name: 'Créer une commande' }).click()
+    await page.getByLabel('Rechercher un article').fill('cloche')
+    await page.getByLabel('Ajouter un article').selectOption('Cloche en verre (en stock : 6)')
+    await page.getByLabel('Quantité de Cloche en verre').fill('7')
+    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(page.getByRole('alert')).toContainText('(demandé 7, disponible 6)')
+
+    await page.getByLabel('Quantité de Cloche en verre').fill('2')
+    await expect(page.getByText('Total : 400 points, 84,00 €')).toBeVisible()
+    await page.getByRole('button', { name: 'Enregistrer' }).click()
+
+    await expect(page.getByRole('heading', { name: /^Commande \d+$/ })).toBeVisible()
+    await expect(page.getByText('En attente', { exact: true })).toBeVisible()
+    await expect(page.getByText('Commande créée')).toBeVisible()
+    await page.getByRole('link', { name: 'Alix Durand' }).click()
+    await expect(page.getByRole('link', { name: /Ouvrir la commande/ })).toHaveCount(1)
+})
+
+// The only demo order being prepared: no other test may use it
+test('an order being prepared is shipped with its tracking number', async ({ page }) => {
+    await logIn(page, OP_COLIS)
+    await menu(page).getByRole('link', { name: 'Commandes' }).click()
+    await page.getByLabel('Statut').selectOption('En préparation')
+    await page.getByRole('link', { name: /Ouvrir la commande/ }).click()
+    await page.getByLabel('Numéro de suivi').fill('E2E-42')
+    page.on('dialog', (dialog) => void dialog.accept())
+
+    await page.getByRole('button', { name: 'Expédier la commande' }).click()
+
+    await expect(page.getByText('Expédiée', { exact: true })).toBeVisible()
+    await expect(page.getByText('Statut : En préparation → Expédiée')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Expédier la commande' })).toBeHidden()
+    await page.reload()
+    await expect(page.getByLabel('Numéro de suivi')).toHaveValue('E2E-42')
 })
