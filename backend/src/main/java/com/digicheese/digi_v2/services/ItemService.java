@@ -13,7 +13,6 @@ import com.digicheese.digi_v2.repositories.OrderRepository;
 import com.digicheese.digi_v2.repositories.StockRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -28,7 +27,7 @@ public class ItemService extends AbstractReferenceService<Item, ItemInputDTO, It
             StockRepository stockRepository,
             OrderRepository orderRepository,
             IHistoryService historyService) {
-        super(itemRepository, historyService, HistoryType.ITEM);
+        super(itemRepository, historyService, HistoryType.ITEM, "name", Item::new, ItemMapper::toDTO);
         this.itemRepository = itemRepository;
         this.stockRepository = stockRepository;
         this.orderRepository = orderRepository;
@@ -37,16 +36,6 @@ public class ItemService extends AbstractReferenceService<Item, ItemInputDTO, It
     @Override
     protected Page<Item> find(String search, Pageable pageable) {
         return itemRepository.findByNameContainingIgnoreCase(search, pageable);
-    }
-
-    @Override
-    protected Sort defaultSort() {
-        return Sort.by("name");
-    }
-
-    @Override
-    protected Item newEntity() {
-        return new Item();
     }
 
     @Override
@@ -67,11 +56,6 @@ public class ItemService extends AbstractReferenceService<Item, ItemInputDTO, It
                 .set("hauteur", item.getHeightMm(), input.heightMm(), item::setHeightMm)
                 .set("points", item.getPoints(), input.points(), item::setPoints)
                 .set("valeur", item.getValueCents(), input.valueCents(), item::setValueCents);
-    }
-
-    @Override
-    protected ItemDTO toDTO(Item item) {
-        return ItemMapper.toDTO(item);
     }
 
     @Override

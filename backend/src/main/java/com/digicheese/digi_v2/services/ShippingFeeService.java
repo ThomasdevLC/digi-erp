@@ -11,7 +11,6 @@ import com.digicheese.digi_v2.repositories.ShippingFeeRepository;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -21,7 +20,13 @@ public class ShippingFeeService extends AbstractReferenceService<ShippingFee, Sh
     private final ShippingFeeRepository shippingFeeRepository;
 
     public ShippingFeeService(ShippingFeeRepository shippingFeeRepository, IHistoryService historyService) {
-        super(shippingFeeRepository, historyService, HistoryType.SHIPPING_FEE);
+        super(
+                shippingFeeRepository,
+                historyService,
+                HistoryType.SHIPPING_FEE,
+                "maxWeightGrams",
+                ShippingFee::new,
+                ShippingFeeMapper::toDTO);
         this.shippingFeeRepository = shippingFeeRepository;
     }
 
@@ -48,16 +53,6 @@ public class ShippingFeeService extends AbstractReferenceService<ShippingFee, Sh
     }
 
     @Override
-    protected Sort defaultSort() {
-        return Sort.by("maxWeightGrams");
-    }
-
-    @Override
-    protected ShippingFee newEntity() {
-        return new ShippingFee();
-    }
-
-    @Override
     protected void checkUnique(ShippingFeeInputDTO input, Integer id) {
         shippingFeeRepository.findByMaxWeightGrams(input.maxWeightGrams()).ifPresent(existing -> {
             if (!existing.getId().equals(id)) {
@@ -76,11 +71,6 @@ public class ShippingFeeService extends AbstractReferenceService<ShippingFee, Sh
                         input.maxWeightGrams(),
                         shippingFee::setMaxWeightGrams)
                 .set("prix", shippingFee.getPriceCents(), input.priceCents(), shippingFee::setPriceCents);
-    }
-
-    @Override
-    protected ShippingFeeDTO toDTO(ShippingFee shippingFee) {
-        return ShippingFeeMapper.toDTO(shippingFee);
     }
 
     @Override

@@ -6,6 +6,8 @@ import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
 import com.digicheese.digi_v2.models.AuditedEntity;
 import com.digicheese.digi_v2.models.HistoryAction;
 import com.digicheese.digi_v2.models.HistoryType;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -20,24 +22,33 @@ public abstract class AbstractReferenceService<E extends AuditedEntity, I, D> im
     private final JpaRepository<E, Integer> repository;
     private final IHistoryService historyService;
     private final HistoryType historyType;
+    private final Sort sort;
+    private final Supplier<E> newEntity;
+    private final Function<E, D> toDTO;
 
     protected AbstractReferenceService(
-            JpaRepository<E, Integer> repository, IHistoryService historyService, HistoryType historyType) {
+            JpaRepository<E, Integer> repository,
+            IHistoryService historyService,
+            HistoryType historyType,
+            String sortProperty,
+            Supplier<E> newEntity,
+            Function<E, D> toDTO) {
         this.repository = repository;
         this.historyService = historyService;
         this.historyType = historyType;
+        this.sort = Sort.by(sortProperty, "id");
+        this.newEntity = newEntity;
+        this.toDTO = toDTO;
     }
 
     @Override
     public PageDTO<D> search(PageSearchDTO search) {
-        PageRequest pageRequest =
-                PageRequest.of(search.page(), search.size(), defaultSort().and(Sort.by("id")));
-        return PageDTO.of(find(search.search(), pageRequest), this::toDTO);
+        return PageDTO.of(find(search.search(), PageRequest.of(search.page(), search.size(), sort)), toDTO);
     }
 
     @Override
     public D getById(Integer id) {
-        return toDTO(findEntity(id));
+        return toDTO.apply(findEntity(id));
     }
 
     @Override
@@ -45,13 +56,13 @@ public abstract class AbstractReferenceService<E extends AuditedEntity, I, D> im
     public D create(I input) {
         checkUnique(input, null);
 
-        E entity = newEntity();
+        E entity = newEntity.get();
         apply(input, entity, new ChangeTracker());
         E saved = repository.save(entity);
         afterCreation(saved);
         historyService.record(historyType, saved.getId(), HistoryAction.CREATED, describe(saved));
 
-        return toDTO(saved);
+        return toDTO.apply(saved);
     }
 
     @Override
@@ -68,7 +79,7 @@ public abstract class AbstractReferenceService<E extends AuditedEntity, I, D> im
             historyService.record(historyType, id, HistoryAction.UPDATED, describe(entity) + ". " + changes.describe());
         }
 
-        return toDTO(entity);
+        return toDTO.apply(entity);
     }
 
     @Override
@@ -82,16 +93,10 @@ public abstract class AbstractReferenceService<E extends AuditedEntity, I, D> im
 
     protected abstract Page<E> find(String search, Pageable pageable);
 
-    protected abstract Sort defaultSort();
-
-    protected abstract E newEntity();
-
     // The id is null for a creation
     protected abstract void checkUnique(I input, Integer id);
 
     protected abstract void apply(I input, E entity, ChangeTracker changes);
-
-    protected abstract D toDTO(E entity);
 
     protected abstract String describe(E entity);
 

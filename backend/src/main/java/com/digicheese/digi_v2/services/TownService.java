@@ -11,7 +11,6 @@ import com.digicheese.digi_v2.repositories.AddressRepository;
 import com.digicheese.digi_v2.repositories.TownRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -22,7 +21,7 @@ public class TownService extends AbstractReferenceService<Town, TownInputDTO, To
 
     public TownService(
             TownRepository townRepository, AddressRepository addressRepository, IHistoryService historyService) {
-        super(townRepository, historyService, HistoryType.TOWN);
+        super(townRepository, historyService, HistoryType.TOWN, "name", Town::new, TownMapper::toDTO);
         this.townRepository = townRepository;
         this.addressRepository = addressRepository;
     }
@@ -30,16 +29,6 @@ public class TownService extends AbstractReferenceService<Town, TownInputDTO, To
     @Override
     protected Page<Town> find(String search, Pageable pageable) {
         return townRepository.findByNameStartingWithIgnoreCaseOrPostalCodeStartingWith(search, search, pageable);
-    }
-
-    @Override
-    protected Sort defaultSort() {
-        return Sort.by("name");
-    }
-
-    @Override
-    protected Town newEntity() {
-        return new Town();
     }
 
     @Override
@@ -58,11 +47,6 @@ public class TownService extends AbstractReferenceService<Town, TownInputDTO, To
     protected void apply(TownInputDTO input, Town town, ChangeTracker changes) {
         changes.set("nom", town.getName(), input.name(), town::setName)
                 .set("code postal", town.getPostalCode(), input.postalCode(), town::setPostalCode);
-    }
-
-    @Override
-    protected TownDTO toDTO(Town town) {
-        return TownMapper.toDTO(town);
     }
 
     @Override
