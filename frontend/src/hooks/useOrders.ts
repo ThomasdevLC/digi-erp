@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+    calculatePackaging,
     createOrder,
     fetchOrder,
     fetchOrderHistory,
@@ -7,6 +8,7 @@ import {
     saveTrackingNumber,
     shipOrder,
     updateOrder,
+    validatePackaging,
 } from '@/api/orders.api'
 import type { OrderFilter } from '@/api/orders.api'
 import type { Order, OrderFormOutput } from '@/schemas/order.schema'
@@ -51,6 +53,13 @@ export const useSaveOrder = (target: { customerId: number } | { orderId: number 
             ? updateOrder(target.orderId, form)
             : createOrder(target.customerId, form),
     )
+
+// Calculated on demand and never kept: the reference data may change at any time
+export const useCalculatePackaging = (id: number) =>
+    useMutation({ mutationFn: () => calculatePackaging(id) })
+
+export const useValidatePackaging = (id: number) =>
+    useOrderMutation((packagingId: number) => validatePackaging(id, packagingId))
 
 export const useShipOrder = (id: number) =>
     useOrderMutation((trackingNumber: string) => shipOrder(id, trackingNumber))

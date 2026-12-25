@@ -62,6 +62,7 @@ const order = {
     ],
     totalPoints: 80,
     totalValueCents: 2580,
+    parcel: null,
     trackingNumber: null,
     createdAt: date,
     processedAt: null,
@@ -212,6 +213,121 @@ test('filters orders by status and searches a number', async () => {
         expect(searchParams.get('status')).toBe('ONGOING')
         expect(searchParams.get('search')).toBe('12')
     })
+})
+
+const option = {
+    packagingId: 1,
+    name: 'Petit carton',
+    lengthMm: 250,
+    widthMm: 200,
+    heightMm: 120,
+    fillPercent: 32,
+    totalWeightGrams: 790,
+    shippingCents: 790,
+    unavailableReason: null,
+}
+const proposal = {
+    itemsVolumeMm3: 1_881_000,
+    itemsWeightGrams: 640,
+    fillRatePercent: 85,
+    recommendedPackagingId: 1,
+    packagings: [
+        option,
+        { ...option, packagingId: 2, name: 'Grand carton', shippingCents: 1390 },
+        {
+            ...option,
+            packagingId: 3,
+            name: 'Caisse',
+            shippingCents: null,
+            unavailableReason: 'Aucune tranche',
+        },
+    ],
+    rejectedPackagings: [
+        { packagingId: 4, name: 'Enveloppe', reason: 'Article trop grand : Tasse' },
+    ],
+}
+const parcel = {
+    packagingName: 'Grand carton',
+    packagingLengthMm: 600,
+    packagingWidthMm: 400,
+    packagingHeightMm: 400,
+    packagingWeightGrams: 750,
+    itemsVolumeMm3: 1_881_000,
+    fillRatePercent: 85,
+    totalWeightGrams: 1390,
+    shippingFeeLabel: 'Jusqu’à 5 kg',
+    shippingCents: 1390,
+}
+
+test('validates another packaging than the recommended one, after a confirmation', async () => {
+    let current: unknown = order
+    const requests = mockApi({
+        ...replies,
+        'GET /commandes/12': () => ({ body: current }),
+        'GET /commandes/12/conditionnement': { body: proposal },
+        'POST /commandes/12/conditionnement': () => {
+            current = { ...ongoing, parcel }
+            return { body: current }
+        },
+    })
+    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+    const user = userEvent.setup()
+    renderApp('/commandes/12')
+
+    await user.click(await screen.findByRole('button', { name: 'Calculer le conditionnement' }))
+    expect(await screen.findByLabelText('Petit carton (recommandé)')).toBeChecked()
+    expect(screen.getByLabelText('Caisse')).toBeDisabled()
+    expect(screen.getByText('Enveloppe : Article trop grand : Tasse')).toBeVisible()
+
+    await user.click(screen.getByLabelText('Grand carton'))
+    const button = screen.getByRole('button', { name: 'Valider le conditionnement' })
+    await user.click(button)
+    expect(requests.some(({ method }) => method === 'POST')).toBe(false)
+
+    await user.click(button)
+    expect(await screen.findByText('En préparation')).toBeVisible()
+    expect(screen.getByText('13,90 € (Jusqu’à 5 kg)')).toBeVisible()
+    expect(button).not.toBeInTheDocument()
+    expect(await requests.find(({ method }) => method === 'POST')!.json()).toEqual({
+        packagingId: 2,
+    })
+})
+
+test('explains why no packaging is valid', async () => {
+    mockApi({
+        ...replies,
+        'GET /commandes/12/conditionnement': {
+            status: 422,
+            body: { message: 'Aucun emballage ne convient à la commande 12' },
+        },
+    })
+    const user = userEvent.setup()
+    renderApp('/commandes/12')
+
+    await user.click(await screen.findByRole('button', { name: 'Calculer le conditionnement' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Aucun emballage ne convient')
+    expect(screen.queryByRole('button', { name: /Valider/ })).not.toBeInTheDocument()
+})
+
+test('keeps the choice and shows the shortage when the stock is insufficient', async () => {
+    mockApi({
+        ...replies,
+        'GET /commandes/12/conditionnement': { body: proposal },
+        'POST /commandes/12/conditionnement': {
+            status: 422,
+            body: { message: 'Stock insuffisant : Tasse (demandé 2, disponible 0)' },
+        },
+    })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const user = userEvent.setup()
+    renderApp('/commandes/12')
+
+    await user.click(await screen.findByRole('button', { name: 'Calculer le conditionnement' }))
+    await user.click(await screen.findByRole('button', { name: 'Valider le conditionnement' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('disponible 0')
+    expect(screen.getByLabelText('Petit carton (recommandé)')).toBeChecked()
 })
 
 test('is hidden from stock operators', async () => {

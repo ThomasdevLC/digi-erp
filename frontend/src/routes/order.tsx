@@ -3,6 +3,7 @@ import { createRoute, Link } from '@tanstack/react-router'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { HistoryTable } from '@/components/HistoryTable'
 import { OrderForm } from '@/components/OrderForm'
+import { OrderPackaging } from '@/components/OrderPackaging'
 import { OrderTracking } from '@/components/OrderTracking'
 import { useCustomer } from '@/hooks/useCustomers'
 import { useOrder, useOrderHistory } from '@/hooks/useOrders'
@@ -97,6 +98,8 @@ function OrderDetail({ order }: { order: Order }) {
                             Modifier
                         </button>
                     )}
+                    <h2>Conditionnement</h2>
+                    <OrderPackaging order={order} />
                     <h2>Suivi</h2>
                     <OrderTracking order={order} />
                 </>

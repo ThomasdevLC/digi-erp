@@ -49,9 +49,47 @@ export const orderSchema = z.object({
             availableQuantity: integer,
         }),
     ),
+    // Empty until the packaging is validated
+    parcel: z
+        .object({
+            packagingName: z.string(),
+            packagingLengthMm: integer,
+            packagingWidthMm: integer,
+            packagingHeightMm: integer,
+            packagingWeightGrams: integer,
+            itemsVolumeMm3: integer,
+            fillRatePercent: integer,
+            totalWeightGrams: integer,
+            shippingFeeLabel: z.string(),
+            shippingCents: integer,
+        })
+        .nullable(),
     processedAt: z.string().nullable(),
     updatedBy: z.string(),
     updatedAt: z.string(),
+})
+
+export const packagingProposalSchema = z.object({
+    itemsVolumeMm3: integer,
+    itemsWeightGrams: integer,
+    fillRatePercent: integer,
+    recommendedPackagingId: integer.nullable(),
+    packagings: z.array(
+        z.object({
+            packagingId: integer,
+            name: z.string(),
+            lengthMm: integer,
+            widthMm: integer,
+            heightMm: integer,
+            fillPercent: integer,
+            totalWeightGrams: integer,
+            shippingCents: integer.nullable(),
+            unavailableReason: z.string().nullable(),
+        }),
+    ),
+    rejectedPackagings: z.array(
+        z.object({ packagingId: integer, name: z.string(), reason: z.string() }),
+    ),
 })
 
 // Search kept in the address of the page, invalid values fall back to the defaults
@@ -88,6 +126,7 @@ export const newOrderFormSchema = orderFormSchema.extend({
 
 export const MAX_TRACKING_NUMBER_LENGTH = 50
 
+export type PackagingProposal = z.infer<typeof packagingProposalSchema>
 export type Order = z.infer<typeof orderSchema>
 export type OrderSearch = z.infer<typeof orderSearchSchema>
 export type OrderSort = NonNullable<OrderSearch['sort']>
