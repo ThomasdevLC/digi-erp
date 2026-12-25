@@ -151,34 +151,24 @@ test('explains a failure of the API', async () => {
     expect(await (await card('Articles')).findByRole('alert')).toHaveTextContent('Refus')
 })
 
-test('shows the items as cards, a choice kept in the address with the search', async () => {
+test('deletes an item after a confirmation', async () => {
     const requests = mockApi({ ...replies, 'DELETE /articles/1': { status: 204 } })
-    const user = userEvent.setup()
-    const router = renderApp('/catalogue')
-    await user.type(await screen.findByLabelText('Rechercher un article'), 'tas')
-    await waitFor(() => expect(requests.some(({ url }) => url.includes('search=tas'))).toBe(true))
+    renderApp('/catalogue')
 
-    await user.click(screen.getByRole('button', { name: 'Carte' }))
-
-    const list = within(await screen.findByRole('list', { name: 'Articles' }))
-    expect(router.state.location.search).toEqual({ vue: 'carte' })
-    expect(screen.getByRole('button', { name: 'Carte' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByLabelText('Rechercher un article')).toHaveValue('tas')
-    expect(list.getByRole('heading', { name: 'Tasse' })).toBeVisible()
-    expect(list.getByText('100 × 90 × 80')).toBeVisible()
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
-
-    await user.click(list.getByRole('button', { name: 'Supprimer Tasse' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer Tasse' }))
     await answerDialog('Continuer')
+
     await waitFor(() =>
         expect(requests.filter(({ method }) => method === 'DELETE')).toHaveLength(1),
     )
 })
 
-test('opens on the view of the address', async () => {
+test('shows the list at the previous address of the cards', async () => {
     mockApi(replies)
     renderApp('/catalogue?vue=carte')
-    expect(await screen.findByRole('list', { name: 'Articles' })).toBeVisible()
+
+    expect(await screen.findByRole('row', { name: /^Tasse/ })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Carte' })).not.toBeInTheDocument()
 })
 
 test.each(['/catalogue', '/conditionnement', '/roles'])(

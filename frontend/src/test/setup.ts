@@ -13,6 +13,8 @@ HTMLDialogElement.prototype.close = function (returnValue = '') {
     this.dispatchEvent(new Event('close'))
 }
 
+Element.prototype.scrollIntoView = () => {}
+
 afterEach(() => {
     cleanup()
     sessionStorage.clear()

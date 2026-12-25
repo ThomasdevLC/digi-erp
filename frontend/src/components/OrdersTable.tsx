@@ -8,9 +8,11 @@ import { Table } from './Table'
 interface OrdersTableProps {
     orders: Awaited<ReturnType<typeof fetchOrders>>
     headers: ReactNode
+    // Useless on the page of a customer
+    withCustomer?: boolean
 }
 
-export const OrdersTable = ({ orders, headers }: OrdersTableProps) => (
+export const OrdersTable = ({ orders, headers, withCustomer = true }: OrdersTableProps) => (
     <Table>
         <caption>{formatNumber(orders.totalElements)} commande(s) trouvée(s)</caption>
         <thead>{headers}</thead>
@@ -26,9 +28,11 @@ export const OrdersTable = ({ orders, headers }: OrdersTableProps) => (
                             {order.id}
                         </Link>
                     </td>
-                    <td>
-                        {order.customerFirstname} {order.customerLastname}
-                    </td>
+                    {withCustomer && (
+                        <td>
+                            {order.customerFirstname} {order.customerLastname}
+                        </td>
+                    )}
                     <td>
                         <StatusBadge status={order.status} />
                     </td>

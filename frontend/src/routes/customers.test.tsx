@@ -55,7 +55,20 @@ const replies = {
 }
 
 test('creates a customer after choosing its town, then opens its page', async () => {
-    const requests = mockApi({ ...replies, 'POST /clients': { status: 201, body: customer } })
+    let refused = true
+    const requests = mockApi({
+        ...replies,
+        'POST /clients': () =>
+            refused
+                ? {
+                      status: 409,
+                      body: {
+                          message: 'Client déjà enregistré',
+                          fieldErrors: { 'addresses[0].streetName': 'Voie inconnue' },
+                      },
+                  }
+                : { status: 201, body: customer },
+    })
     const user = userEvent.setup()
     const router = renderApp('/clients')
 
@@ -64,18 +77,30 @@ test('creates a customer after choosing its town, then opens its page', async ()
     await user.type(screen.getByLabelText('Prénom'), 'Alix')
     await user.type(screen.getByLabelText('Numéro'), '1')
     await user.type(screen.getByLabelText('Voie'), 'rue A')
-    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await user.click(screen.getByRole('button', { name: 'Valider' }))
     expect(await screen.findByText('La commune est requise')).toBeVisible()
 
-    await user.type(screen.getByLabelText(/Rechercher une commune/), '010')
-    await screen.findByRole('option', { name: '01000 Bourg' })
-    await user.selectOptions(screen.getByLabelText('Commune'), '01000 Bourg')
-    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    const town = screen.getByLabelText('Commune')
+    await user.type(town, '010')
+    await screen.findByText('1 résultat(s)')
+    await user.click(screen.getByRole('option', { name: '01000 Bourg' }))
+    expect(town).toHaveValue('01000 Bourg')
+    await user.click(screen.getByRole('button', { name: 'Valider' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Créer un client' }))
+    expect(await dialog.findByRole('alert')).toHaveTextContent('Client déjà enregistré')
+    expect(screen.getByLabelText('Voie')).toHaveAccessibleDescription('Voie inconnue')
+
+    refused = false
+    await user.click(screen.getByRole('button', { name: 'Valider' }))
 
     expect(await screen.findByRole('heading', { name: 'Mme Alix Durand' })).toBeVisible()
     expect(router.state.location.pathname).toBe('/clients/4')
-    expect(await screen.findByText('Fiche client créée')).toBeVisible()
-    const search = requests.find(({ url }) => url.includes('/communes'))!
+    // The history is folded
+    const entry = await screen.findByText('Fiche client créée')
+    expect(entry).not.toBeVisible()
+    await user.click(screen.getByText('Historique'))
+    expect(entry).toBeVisible()
+    const search = requests.filter(({ url }) => url.includes('/communes')).at(-1)!
     expect(new URL(search.url).searchParams.get('search')).toBe('010')
     expect(await requests.find(({ method }) => method === 'POST')!.json()).toMatchObject({
         civility: null,
@@ -93,14 +118,31 @@ test('updates a customer, keeping the identifier of its addresses', async () => 
     expect(screen.queryByRole('button', { name: /Retirer/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Ajouter une adresse' }))
     await user.click(screen.getByRole('button', { name: 'Retirer l’adresse 2' }))
-    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await user.click(screen.getByRole('button', { name: 'Valider' }))
 
-    await waitFor(() =>
-        expect(screen.queryByRole('button', { name: 'Enregistrer' })).not.toBeInTheDocument(),
-    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(await requests.find(({ method }) => method === 'PUT')!.json()).toMatchObject({
         addresses: [{ id: 9, townId: 7 }],
     })
+})
+
+test('asks before losing a customer being typed', async () => {
+    mockApi(replies)
+    const user = userEvent.setup()
+    renderApp('/clients')
+
+    await user.click(await screen.findByRole('button', { name: 'Créer un client' }))
+    await user.type(screen.getByLabelText('Nom'), 'Durand')
+    // The first Escape only closes the results
+    await user.click(screen.getByLabelText('Commune'))
+    await screen.findByRole('option', { name: '01000 Bourg' })
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('option', { name: '01000 Bourg' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'Fermer' }))
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
 test('deletes a customer after a confirmation and goes back to the list', async () => {

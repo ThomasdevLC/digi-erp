@@ -26,12 +26,18 @@ const lastSearch = (requests: Request[]) =>
 
 describe('stocks page', () => {
     it('shows the quantities returned by the API', async () => {
-        mockApi({ ...profile, 'GET /stocks': page([cup]) })
+        mockApi({
+            ...profile,
+            'GET /stocks': page([cup, { ...cup, id: 2, itemName: 'Livre', quantity: 0 }]),
+        })
         renderApp('/stocks')
 
         expect(await screen.findByRole('cell', { name: 'Tasse à fromage' })).toBeInTheDocument()
         expect(screen.getByRole('cell', { name: '120' })).toBeInTheDocument()
-        expect(screen.getByRole('cell', { name: '940,5' })).toBeInTheDocument()
+        expect(screen.getAllByRole('cell', { name: '940,5' })).toHaveLength(2)
+        // Written, for those who do not see the color
+        expect(screen.getByRole('cell', { name: '0 Rupture' })).toBeInTheDocument()
+        expect(screen.getAllByText('Rupture')).toHaveLength(1)
     })
 
     it('searches, sorts and changes page', async () => {

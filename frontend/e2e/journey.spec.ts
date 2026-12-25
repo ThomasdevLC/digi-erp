@@ -1,5 +1,15 @@
 import { expect, test } from '@playwright/test'
-import { ADMIN, confirm, findEmail, logIn, menu, OP_COLIS, OP_STOCK } from './support'
+import {
+    ADMIN,
+    confirm,
+    findEmail,
+    logIn,
+    menu,
+    OP_COLIS,
+    OP_STOCK,
+    openHistory,
+    pick,
+} from './support'
 
 test('from the reference data to the indicators, through every role', async ({ page, request }) => {
     const id = Date.now()
@@ -62,12 +72,10 @@ test('from the reference data to the indicators, through every role', async ({ p
         await page.getByLabel('Email (facultatif)').fill(email)
         await page.getByLabel('Numéro').fill('8')
         await page.getByLabel('Voie').fill('place du Marché')
-        await page.getByLabel('Rechercher une commune').fill('010')
-        await page.getByLabel('Commune', { exact: true }).selectOption('01000 Bourg-en-Bresse')
-        await page.getByRole('button', { name: 'Enregistrer' }).click()
+        await pick(page, 'Commune', '010', '01000 Bourg-en-Bresse')
+        await page.getByRole('button', { name: 'Valider' }).click()
         await page.getByRole('link', { name: 'Créer une commande' }).click()
-        await page.getByLabel('Rechercher un article').fill(item)
-        await page.getByLabel('Ajouter un article').selectOption(`${item} (en stock : 25)`)
+        await pick(page, 'Ajouter un article', item, `${item} 25 en stock · 3 points`)
         await page.getByLabel(`Quantité de ${item}`).fill('10')
         await page.getByRole('button', { name: 'Enregistrer' }).click()
         await expect(page.getByText('En attente', { exact: true })).toBeVisible()
@@ -84,13 +92,15 @@ test('from the reference data to the indicators, through every role', async ({ p
         await page.getByRole('button', { name: 'Bon de préparation (PDF)' }).click()
         expect((await downloading).suggestedFilename()).toMatch(/^bon-de-preparation-commande-/)
 
-        await page.getByLabel('Numéro de suivi').fill('RECETTE-1')
         await page.getByRole('button', { name: 'Expédier la commande' }).click()
-        await confirm(page)
+        await page.getByRole('dialog').getByLabel('Numéro de suivi').fill('RECETTE-1')
+        await page.getByRole('button', { name: 'Confirmer l’expédition' }).click()
         await page.getByRole('button', { name: 'Aperçu de l’avis d’expédition' }).click()
         await expect(page.getByRole('figure')).toContainText('Numéro de suivi : RECETTE-1')
         await page.getByRole('button', { name: `Envoyer à ${email}` }).click()
         await expect(page.getByText('Email envoyé.')).toBeVisible()
+        await page.getByRole('button', { name: 'Revenir' }).click()
+        await openHistory(page)
         await expect(page.getByText("Email envoyé : avis d'expédition")).toBeVisible()
 
         const received = await findEmail(request, email)

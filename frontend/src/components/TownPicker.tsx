@@ -6,16 +6,15 @@ type PickedTown = Pick<Town, 'id' | 'name' | 'postalCode'>
 
 interface TownPickerProps {
     value: PickedTown | null
-    onChange: (town: PickedTown | null) => void
+    onChange: (town: PickedTown) => void
     error?: string
 }
 
 export const TownPicker = (props: TownPickerProps) => (
     <SearchSelect<PickedTown>
         name="towns"
-        searchLabel="Rechercher une commune (début du nom ou du code postal)"
         label="Commune"
-        placeholder="Choisissez une commune"
+        placeholder="Nom ou code postal"
         fetchOptions={fetchTowns}
         optionLabel={(town) => `${town.postalCode} ${town.name}`}
         {...props}

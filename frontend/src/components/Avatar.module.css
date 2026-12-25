@@ -11,3 +11,10 @@
   font-size: 0.75rem;
   font-weight: 600;
 }
+
+.avatar[data-large='true'] {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  font-size: 1rem;
+}

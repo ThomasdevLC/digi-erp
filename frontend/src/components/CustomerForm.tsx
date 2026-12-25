@@ -11,7 +11,10 @@ import type {
 } from '@/schemas/customer.schema'
 import { ErrorAlert } from './ErrorAlert'
 import { Field } from './Field'
+import { FormDialog } from './FormDialog'
+import { Icon } from './Icon'
 import { TownPicker } from './TownPicker'
+import styles from './CustomerForm.module.css'
 
 const EMPTY_ADDRESS: CustomerFormInput['addresses'][number] = {
     streetNumber: '',
@@ -42,11 +45,11 @@ const toForm = (customer?: Customer): CustomerFormInput => ({
 interface CustomerFormProps {
     // Customer to update, a new one is created without it
     customer?: Customer
-    onSaved: (customer: Customer) => void
-    onCancel: () => void
+    onSaved?: (customer: Customer) => void
+    onClose: () => void
 }
 
-export function CustomerForm({ customer, onSaved, onCancel }: CustomerFormProps) {
+export function CustomerForm({ customer, onSaved, onClose }: CustomerFormProps) {
     const civilityId = useId()
     const { mutate, error, isPending } = useSaveCustomer(customer?.id)
     const fieldErrors = error instanceof ApiError ? error.fieldErrors : {}
@@ -55,7 +58,7 @@ export function CustomerForm({ customer, onSaved, onCancel }: CustomerFormProps)
         register,
         handleSubmit,
         setFocus,
-        formState: { errors },
+        formState: { errors, isDirty },
     } = useForm<CustomerFormInput, unknown, FormOutput>({
         resolver: zodResolver(customerFormSchema),
         defaultValues: toForm(customer),
@@ -69,37 +72,53 @@ export function CustomerForm({ customer, onSaved, onCancel }: CustomerFormProps)
         errors[field]?.message ?? fieldErrors[field]
 
     return (
-        <form
-            onSubmit={handleSubmit((form) => mutate(form, { onSuccess: onSaved }))}
-            aria-labelledby="customer-form-title"
-            noValidate
+        <FormDialog
+            title={customer ? 'Modifier le client' : 'Créer un client'}
+            size="large"
+            isDirty={isDirty}
+            isPending={isPending}
+            submitLabel="Valider"
+            onSubmit={(event, close) =>
+                void handleSubmit((form) =>
+                    mutate(form, {
+                        onSuccess: (saved) => {
+                            close()
+                            onSaved?.(saved)
+                        },
+                    }),
+                )(event)
+            }
+            onClose={onClose}
         >
-            <h2 id="customer-form-title">{customer ? 'Modifier le client' : 'Nouveau client'}</h2>
-            <div className="field">
-                <label htmlFor={civilityId}>Civilité (facultatif)</label>
-                <select id={civilityId} {...register('civility')}>
-                    <option value="">Non précisée</option>
-                    {Object.entries(CIVILITIES).map(([value, label]) => (
-                        <option key={value} value={value}>
-                            {label}
-                        </option>
-                    ))}
-                </select>
+            <div className={styles.identity}>
+                <div className="field">
+                    <label htmlFor={civilityId}>Civilité (facultatif)</label>
+                    <select id={civilityId} {...register('civility')}>
+                        <option value="">Non précisée</option>
+                        {Object.entries(CIVILITIES).map(([value, label]) => (
+                            <option key={value} value={value}>
+                                {label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+                <Field label="Nom" error={messageOf('lastname')} {...register('lastname')} />
+                <Field label="Prénom" error={messageOf('firstname')} {...register('firstname')} />
             </div>
-            <Field label="Nom" error={messageOf('lastname')} {...register('lastname')} />
-            <Field label="Prénom" error={messageOf('firstname')} {...register('firstname')} />
-            <Field
-                label="Email (facultatif)"
-                type="email"
-                error={messageOf('email')}
-                {...register('email')}
-            />
-            <Field
-                label="Téléphone (facultatif)"
-                type="tel"
-                error={messageOf('phone')}
-                {...register('phone')}
-            />
+            <div className="form-row">
+                <Field
+                    label="Email (facultatif)"
+                    type="email"
+                    error={messageOf('email')}
+                    {...register('email')}
+                />
+                <Field
+                    label="Téléphone (facultatif)"
+                    type="tel"
+                    error={messageOf('phone')}
+                    {...register('phone')}
+                />
+            </div>
             {addresses.fields.map((address, index) => {
                 const addressErrors = errors.addresses?.[index]
                 const input = (
@@ -116,42 +135,50 @@ export function CustomerForm({ customer, onSaved, onCancel }: CustomerFormProps)
                     />
                 )
                 return (
-                    <fieldset key={address.key}>
+                    <fieldset key={address.key} className={styles.address}>
                         <legend>Adresse {index + 1}</legend>
-                        {input('streetNumber', 'Numéro')}
-                        {input('streetName', 'Voie')}
-                        {input('addition1', 'Complément 1 (facultatif)')}
-                        {input('addition2', 'Complément 2 (facultatif)')}
-                        {input('addition3', 'Complément 3 (facultatif)')}
-                        <Controller
-                            control={control}
-                            name={`addresses.${index}.town`}
-                            render={({ field }) => (
-                                <TownPicker
-                                    value={field.value}
-                                    onChange={field.onChange}
-                                    error={addressErrors?.town?.message}
-                                />
-                            )}
-                        />
                         {addresses.fields.length > 1 && (
-                            <button type="button" onClick={() => addresses.remove(index)}>
-                                Retirer l’adresse {index + 1}
+                            <button
+                                type="button"
+                                className={`button-quiet button-danger ${styles.remove}`}
+                                aria-label={`Retirer l’adresse ${index + 1}`}
+                                onClick={() => addresses.remove(index)}
+                            >
+                                Retirer
                             </button>
                         )}
+                        <div className={styles.street}>
+                            {input('streetNumber', 'Numéro')}
+                            {input('streetName', 'Voie')}
+                            <Controller
+                                control={control}
+                                name={`addresses.${index}.town`}
+                                render={({ field }) => (
+                                    <TownPicker
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        error={addressErrors?.town?.message}
+                                    />
+                                )}
+                            />
+                        </div>
+                        <div className={styles.additions}>
+                            {input('addition1', 'Complément 1 (facultatif)')}
+                            {input('addition2', 'Complément 2 (facultatif)')}
+                            {input('addition3', 'Complément 3 (facultatif)')}
+                        </div>
                     </fieldset>
                 )
             })}
-            <button type="button" onClick={() => addresses.append(EMPTY_ADDRESS)}>
+            <button
+                type="button"
+                className={`button-quiet ${styles.add}`}
+                onClick={() => addresses.append(EMPTY_ADDRESS)}
+            >
+                <Icon name="plus" size={16} />
                 Ajouter une adresse
             </button>
             {error && <ErrorAlert error={error} />}
-            <button type="submit" disabled={isPending}>
-                {isPending ? 'Enregistrement…' : 'Enregistrer'}
-            </button>
-            <button type="button" onClick={onCancel}>
-                Annuler
-            </button>
-        </form>
+        </FormDialog>
     )
 }

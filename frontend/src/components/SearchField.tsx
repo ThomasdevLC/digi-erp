@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react'
+import { SEARCH_DELAY_MS } from '@/lib/search'
 import { Field } from './Field'
-
-const SEARCH_DELAY_MS = 300
 
 interface SearchFieldProps {
     label: string

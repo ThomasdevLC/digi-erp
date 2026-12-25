@@ -14,7 +14,6 @@ import type { Period } from '@/schemas/statistics.schema'
 import type { FormField } from './ReferenceForm'
 import { PackagingUsage } from './PackagingUsage'
 import { ReferenceSection } from './ReferenceSection'
-import type { ReferenceView } from './ReferenceSection'
 
 interface Box {
     lengthMm: number
@@ -43,9 +42,8 @@ const boxValues = (box?: Box) => ({
     heightMm: String(box?.heightMm ?? ''),
 })
 
-export const ItemsSection = ({ view }: { view: ReferenceView }) => (
+export const ItemsSection = () => (
     <ReferenceSection
-        view={view}
         path="/articles"
         title="Articles"
         createLabel="Ajouter un article"

@@ -1,0 +1,46 @@
+.identity,
+.street,
+.additions {
+  display: grid;
+  gap: 0 0.75rem;
+}
+
+.identity {
+  grid-template-columns: 9rem 1fr 1fr;
+}
+
+.street {
+  grid-template-columns: 5rem 1fr 1fr;
+}
+
+.additions {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.address {
+  position: relative;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.875rem 0;
+}
+
+.remove {
+  position: absolute;
+  top: -1.625rem;
+  right: 0.75rem;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 0.5rem;
+  background-color: var(--color-surface);
+}
+
+.add {
+  margin-bottom: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .identity,
+  .street,
+  .additions {
+    grid-template-columns: 1fr;
+  }
+}

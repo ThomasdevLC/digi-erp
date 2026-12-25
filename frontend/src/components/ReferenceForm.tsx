@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
@@ -6,8 +6,7 @@ import { useSaveReference } from '@/hooks/useReference'
 import { ApiError } from '@/lib/http-client'
 import { ErrorAlert } from './ErrorAlert'
 import { Field } from './Field'
-import { Icon } from './Icon'
-import styles from './ReferenceForm.module.css'
+import { FormDialog } from './FormDialog'
 
 export type FormValues = Record<string, string>
 
@@ -26,7 +25,6 @@ interface ReferenceFormProps {
     onClose: () => void
 }
 
-// Creation or update in a dialog, whose closing gives the focus back
 export function ReferenceForm({
     title,
     inputSchema,
@@ -35,69 +33,42 @@ export function ReferenceForm({
     save,
     onClose,
 }: ReferenceFormProps) {
-    const titleId = useId()
-    const dialog = useRef<HTMLDialogElement>(null)
     const { mutate, error, isPending } = useSaveReference(save)
     const fieldErrors = error instanceof ApiError ? error.fieldErrors : {}
     const {
         register,
         handleSubmit,
         setFocus,
-        formState: { errors },
+        formState: { errors, isDirty },
     } = useForm<FormValues, unknown, Record<string, unknown>>({
         resolver: zodResolver(inputSchema),
         defaultValues: values,
     })
     const firstField = fields[0].name
-    const close = () => dialog.current?.close()
 
-    useEffect(() => {
-        dialog.current?.showModal()
-        setFocus(firstField)
-    }, [setFocus, firstField])
+    useEffect(() => setFocus(firstField), [setFocus, firstField])
 
     return (
-        <dialog
-            ref={dialog}
-            className={styles.dialog}
-            aria-labelledby={titleId}
-            // A refusal of the API must not go unnoticed
-            onCancel={(event) => isPending && event.preventDefault()}
+        <FormDialog
+            title={title}
+            isDirty={isDirty}
+            isPending={isPending}
+            submitLabel="Valider"
+            onSubmit={(event, close) =>
+                void handleSubmit((input) => mutate(input, { onSuccess: close }))(event)
+            }
             onClose={onClose}
         >
-            <header className={styles.header}>
-                <h2 id={titleId}>{title}</h2>
-                <button type="button" aria-label="Fermer" disabled={isPending} onClick={close}>
-                    <Icon name="close" />
-                </button>
-            </header>
-            <form
-                className={styles.form}
-                onSubmit={(event) =>
-                    void handleSubmit((input) => mutate(input, { onSuccess: close }))(event)
-                }
-                aria-labelledby={titleId}
-                noValidate
-            >
-                {fields.map(({ name, label, inputMode }) => (
-                    <Field
-                        key={name}
-                        label={label}
-                        inputMode={inputMode}
-                        error={errors[name]?.message ?? fieldErrors[name]}
-                        {...register(name)}
-                    />
-                ))}
-                {error && <ErrorAlert error={error} />}
-                <div className={styles.buttons}>
-                    <button type="button" disabled={isPending} onClick={close}>
-                        Annuler
-                    </button>
-                    <button type="submit" className="button-accent" disabled={isPending}>
-                        {isPending ? 'Enregistrement…' : 'Valider'}
-                    </button>
-                </div>
-            </form>
-        </dialog>
+            {fields.map(({ name, label, inputMode }) => (
+                <Field
+                    key={name}
+                    label={label}
+                    inputMode={inputMode}
+                    error={errors[name]?.message ?? fieldErrors[name]}
+                    {...register(name)}
+                />
+            ))}
+            {error && <ErrorAlert error={error} />}
+        </FormDialog>
     )
 }
