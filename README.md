@@ -43,12 +43,14 @@ An existing database keeps its data.
 ```bash
 ./check.sh                  # everything, in parallel
 ./check.sh backend          # formatting, style, tests, coverage (backend/target/site/jacoco)
-./check.sh frontend         # formatting, lint, types, unit tests, build, end-to-end tests
+./check.sh frontend         # formatting, lint, types, unit tests, build
 ./check.sh image            # production image of the backend
+./check.sh e2e              # browser tests against the whole application, in temporary containers
 ```
 
 Requirements: Docker, Java 21 or later, Node.js 24 (24.15 or later) and Google Chrome.
-The tests use temporary containers, never the development database.
+The tests use temporary containers, never the development database. The end-to-end tests listen on
+port 15173, `E2E_PORT` changes it.
 
 To fix the formatting: `./mvnw spotless:apply` in `backend`, `npm run format` in `frontend`.
 
