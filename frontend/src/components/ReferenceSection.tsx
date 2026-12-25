@@ -13,9 +13,6 @@ import type { FormField, FormValues } from './ReferenceForm'
 import { RowActions } from './RowActions'
 import { SearchField } from './SearchField'
 import { Table } from './Table'
-import styles from './ReferenceSection.module.css'
-
-export type ReferenceView = 'liste' | 'carte'
 
 export interface Reference<T> {
     path: string
@@ -25,13 +22,11 @@ export interface Reference<T> {
     schema: z.ZodType<T>
     inputSchema: z.ZodType<Record<string, unknown>, FormValues>
     fields: FormField[]
-    // The first one is the name
     columns: { label: string; value: (row: T) => ReactNode }[]
     nameOf: (row: T) => string
     // Without a row, the form is empty
     toForm: (row?: T) => FormValues
     note?: ReactNode
-    view?: ReferenceView
 }
 
 // List, creation, update and deletion, shared by all the reference data
@@ -100,7 +95,7 @@ export function ReferenceSection<T extends { id: number }>(reference: Reference<
             {references.data?.content.length === 0 && <p role="status">Aucun résultat.</p>}
             {references.data && references.data.content.length > 0 && (
                 <Results
-                    {...reference}
+                    columns={reference.columns}
                     rows={references.data.content}
                     total={`${formatNumber(references.data.totalElements)} résultat(s)`}
                     isBusy={references.isFetching}
@@ -118,7 +113,7 @@ export function ReferenceSection<T extends { id: number }>(reference: Reference<
     )
 }
 
-interface ResultsProps<T> extends Pick<Reference<T>, 'title' | 'columns' | 'view'> {
+interface ResultsProps<T> extends Pick<Reference<T>, 'columns'> {
     rows: T[]
     total: string
     isBusy: boolean
@@ -126,39 +121,12 @@ interface ResultsProps<T> extends Pick<Reference<T>, 'title' | 'columns' | 'view
 }
 
 function Results<T extends { id: number }>({
-    title,
     columns,
-    view = 'liste',
     rows,
     total,
     isBusy,
     actions,
 }: ResultsProps<T>) {
-    if (view === 'carte') {
-        const [name, ...details] = columns
-        return (
-            <>
-                <p className="note">{total}</p>
-                <ul className={styles.cards} aria-label={title} aria-busy={isBusy}>
-                    {rows.map((row) => (
-                        <li key={row.id}>
-                            <h2>{name.value(row)}</h2>
-                            <dl>
-                                {details.map(({ label, value }) => (
-                                    <div key={label}>
-                                        <dt>{label}</dt>
-                                        <dd>{value(row)}</dd>
-                                    </div>
-                                ))}
-                            </dl>
-                            {actions(row)}
-                        </li>
-                    ))}
-                </ul>
-            </>
-        )
-    }
-
     return (
         <Table aria-busy={isBusy}>
             <caption>{total}</caption>

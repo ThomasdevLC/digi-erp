@@ -1,6 +1,4 @@
 import { createRoute } from '@tanstack/react-router'
-import { z } from 'zod'
-import { Icon } from '@/components/Icon'
 import { ItemsSection } from '@/components/references'
 import { StatCard } from '@/components/StatCard'
 import { useAllReferences } from '@/hooks/useReference'
@@ -9,25 +7,15 @@ import { checkAccess } from '@/lib/access'
 import { formatEuros, formatNumber } from '@/lib/format'
 import { itemSchema } from '@/schemas/reference.schema'
 import { Route as authenticatedRoute } from './authenticated'
-import styles from './catalogue.module.css'
-
-const VIEWS = [
-    { view: 'liste', label: 'Liste', icon: 'list' },
-    { view: 'carte', label: 'Carte', icon: 'grid' },
-] as const
 
 export const Route = createRoute({
     getParentRoute: () => authenticatedRoute,
     path: '/catalogue',
-    validateSearch: z.object({ vue: z.enum(['liste', 'carte']).optional().catch(undefined) }),
     beforeLoad: ({ context }) => checkAccess(context.user, '/catalogue'),
     component: CataloguePage,
 })
 
 function CataloguePage() {
-    const { vue = 'liste' } = Route.useSearch()
-    const navigate = Route.useNavigate()
-
     return (
         <>
             <div className="page-header">
@@ -37,20 +25,7 @@ function CataloguePage() {
                 </div>
             </div>
             <CatalogueCards />
-            <div className={styles.views} role="group" aria-label="Présentation des articles">
-                {VIEWS.map(({ view, label, icon }) => (
-                    <button
-                        key={view}
-                        type="button"
-                        aria-pressed={view === vue}
-                        onClick={() => void navigate({ search: { vue: view }, replace: true })}
-                    >
-                        <Icon name={icon} size={18} />
-                        {label}
-                    </button>
-                ))}
-            </div>
-            <ItemsSection view={vue} />
+            <ItemsSection />
         </>
     )
 }
