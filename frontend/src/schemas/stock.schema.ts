@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { listSearchFields } from './reference.schema'
 
 export const stockSchema = z.object({
     id: z.number().int(),
@@ -14,23 +15,13 @@ export const stockSchema = z.object({
     volumeMm3: z.number().int(),
 })
 
-export const stockPageSchema = z.object({
-    content: z.array(stockSchema),
-    totalElements: z.number().int(),
-    totalPages: z.number().int(),
-})
-
-export const stockSortSchema = z.enum(['NAME', 'QUANTITY', 'POINTS', 'WEIGHT'])
-
-// Search kept in the address of the page, invalid values fall back to the defaults.
 export const stockSearchSchema = z.object({
     name: z.string().optional().catch(undefined),
-    sort: stockSortSchema.optional().catch(undefined),
-    direction: z.enum(['ASC', 'DESC']).optional().catch(undefined),
-    page: z.number().int().min(1).optional().catch(undefined),
+    sort: z.enum(['NAME', 'QUANTITY', 'POINTS', 'WEIGHT']).optional().catch(undefined),
+    ...listSearchFields,
 })
 
-export const MAX_QUANTITY = 1_000_000
+const MAX_QUANTITY = 1_000_000
 export const MAX_COMMENT_LENGTH = 500
 
 export const CORRECTION_REASONS = {
@@ -53,5 +44,5 @@ export function parseQuantity(text: string): number | null {
 }
 
 export type Stock = z.infer<typeof stockSchema>
-export type StockSort = z.infer<typeof stockSortSchema>
 export type StockSearch = z.infer<typeof stockSearchSchema>
+export type StockSort = NonNullable<StockSearch['sort']>

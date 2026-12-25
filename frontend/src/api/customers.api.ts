@@ -1,16 +1,10 @@
 import { request, send } from '@/lib/http-client'
-import { customerPageSchema, customerSchema, historySchema } from '@/schemas/customer.schema'
+import { customerSchema, customerSummarySchema, historySchema } from '@/schemas/customer.schema'
 import type { CustomerForm, CustomerSearch } from '@/schemas/customer.schema'
+import { fetchPage } from './pages'
 
-const PAGE_SIZE = 10
-
-export function fetchCustomers({ search, sort, direction, page = 1 }: CustomerSearch) {
-    const params = new URLSearchParams({ page: String(page - 1), size: String(PAGE_SIZE) })
-    if (search) params.set('search', search)
-    if (sort) params.set('sort', sort)
-    if (direction) params.set('direction', direction)
-    return request(`/clients?${params}`, customerPageSchema)
-}
+export const fetchCustomers = (search: CustomerSearch) =>
+    fetchPage('/clients', customerSummarySchema, search)
 
 export const fetchCustomer = (id: string) => request(`/clients/${id}`, customerSchema)
 

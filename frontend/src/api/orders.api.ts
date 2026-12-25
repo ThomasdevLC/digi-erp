@@ -1,19 +1,13 @@
 import { request } from '@/lib/http-client'
 import { historySchema } from '@/schemas/customer.schema'
-import { orderPageSchema, orderSchema, packagingProposalSchema } from '@/schemas/order.schema'
+import { orderSchema, orderSummarySchema, packagingProposalSchema } from '@/schemas/order.schema'
 import type { OrderFormOutput, OrderSearch } from '@/schemas/order.schema'
-
-const PAGE_SIZE = 10
+import { fetchPage } from './pages'
 
 export type OrderFilter = OrderSearch & { customerId?: number }
 
-export function fetchOrders({ page = 1, ...filters }: OrderFilter) {
-    const params = new URLSearchParams({ page: String(page - 1), size: String(PAGE_SIZE) })
-    for (const [name, value] of Object.entries(filters)) {
-        if (value !== undefined) params.set(name, String(value))
-    }
-    return request(`/commandes?${params}`, orderPageSchema)
-}
+export const fetchOrders = (filter: OrderFilter) =>
+    fetchPage('/commandes', orderSummarySchema, filter)
 
 export const fetchOrder = (id: string) => request(`/commandes/${id}`, orderSchema)
 

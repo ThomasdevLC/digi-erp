@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { listSearchFields } from './reference.schema'
 
 const integer = z.number().int()
 
@@ -29,9 +30,7 @@ export const inventorySchema = z.object({
     ),
 })
 
-export const inventorySearchSchema = z.object({
-    page: integer.min(1).optional().catch(undefined),
-})
+export const inventorySearchSchema = z.object({ page: listSearchFields.page })
 
 export interface InventoryInput {
     comment: string
