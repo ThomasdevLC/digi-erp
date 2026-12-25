@@ -123,7 +123,10 @@ public class OrderService implements IOrderService {
         }
 
         if (!changes.isEmpty()) {
-            save(order, changes.describe());
+            // The order has to look modified even when only its lines are
+            order.markUpdated();
+            orderRepository.saveAndFlush(order);
+            historyService.record(HistoryType.ORDER, id, HistoryAction.UPDATED, changes.describe());
         }
         return toDTO(order);
     }
@@ -164,20 +167,13 @@ public class OrderService implements IOrderService {
                 previous == null ? "Numéro de suivi ajouté" : "Numéro de suivi modifié");
     }
 
-    // The order has to look modified even when only its lines are
-    private void save(Order order, String detail) {
-        order.markUpdated();
-        orderRepository.saveAndFlush(order);
-        historyService.record(HistoryType.ORDER, order.getId(), HistoryAction.UPDATED, detail);
-    }
-
     // Lines already in the order keep their copy of the item. Returns whether something changed.
     private boolean applyLines(List<OrderLineInputDTO> inputs, Order order) {
         Set<Integer> itemIds = inputs.stream().map(OrderLineInputDTO::itemId).collect(Collectors.toSet());
         if (itemIds.size() != inputs.size()) {
             throw new BusinessRuleException("Un article ne peut apparaître qu'une fois dans une commande");
         }
-        Map<Integer, Stock> stocks = findStocks(itemIds);
+        Map<Integer, Stock> stocks = StockService.byItemId(stockRepository.findByItemIdIn(itemIds));
         // Only a check: the stock is taken when the packaging is validated
         StockService.checkQuantities(inputs, stocks);
 
@@ -207,17 +203,11 @@ public class OrderService implements IOrderService {
                 .orElseThrow(() -> new BusinessRuleException("L'adresse choisie n'appartient pas à ce client"));
     }
 
-    private Map<Integer, Stock> findStocks(Set<Integer> itemIds) {
-        return stockRepository.findByItemIdIn(itemIds).stream()
-                .collect(Collectors.toMap(stock -> stock.getItem().getId(), Function.identity()));
-    }
-
     private OrderDTO toDTO(Order order) {
         Set<Integer> itemIds =
                 order.getLines().stream().map(line -> line.getItem().getId()).collect(Collectors.toSet());
-        Map<Integer, Integer> stockByItemId = findStocks(itemIds).entrySet().stream()
-                .collect(Collectors.toMap(
-                        Map.Entry::getKey, entry -> entry.getValue().getQuantity()));
+        Map<Integer, Integer> stockByItemId = stockRepository.findByItemIdIn(itemIds).stream()
+                .collect(Collectors.toMap(stock -> stock.getItem().getId(), Stock::getQuantity));
         return OrderMapper.toDTO(order, stockByItemId);
     }
 
@@ -225,7 +215,7 @@ public class OrderService implements IOrderService {
         return orderRepository.findLockedById(id).orElseThrow(() -> notFound(id));
     }
 
-    private static ResourceNotFoundException notFound(Integer id) {
+    static ResourceNotFoundException notFound(Integer id) {
         return new ResourceNotFoundException("Aucune commande avec le numéro " + id);
     }
 }

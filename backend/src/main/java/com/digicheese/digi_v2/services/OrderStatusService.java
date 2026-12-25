@@ -1,7 +1,6 @@
 package com.digicheese.digi_v2.services;
 
 import com.digicheese.digi_v2.exceptions.BusinessConflictException;
-import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
 import com.digicheese.digi_v2.models.HistoryAction;
 import com.digicheese.digi_v2.models.HistoryType;
 import com.digicheese.digi_v2.models.Order;
@@ -28,9 +27,7 @@ public class OrderStatusService implements IOrderStatusService {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public Order moveTo(Integer orderId, OrderStatus newStatus) {
-        Order order = orderRepository
-                .findLockedById(orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("Aucune commande avec le numéro " + orderId));
+        Order order = orderRepository.findLockedById(orderId).orElseThrow(() -> OrderService.notFound(orderId));
         OrderStatus status = order.getStatus();
 
         if (newStatus != nextStatus(status)) {

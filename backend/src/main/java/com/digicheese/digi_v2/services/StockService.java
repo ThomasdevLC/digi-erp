@@ -116,8 +116,7 @@ public class StockService implements IStockService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void takeOut(Integer orderId, List<OrderLineInputDTO> lines) {
         List<Integer> itemIds = lines.stream().map(OrderLineInputDTO::itemId).toList();
-        Map<Integer, Stock> stocks = stockRepository.findLockedByItemIdIn(itemIds).stream()
-                .collect(Collectors.toMap(stock -> stock.getItem().getId(), Function.identity()));
+        Map<Integer, Stock> stocks = byItemId(stockRepository.findLockedByItemIdIn(itemIds));
         checkQuantities(lines, stocks);
 
         for (OrderLineInputDTO line : lines) {
@@ -131,6 +130,10 @@ public class StockService implements IStockService {
                     "Sortie de " + line.quantity() + " pour la commande " + orderId + " : " + previousQuantity + " → "
                             + stock.getQuantity());
         }
+    }
+
+    static Map<Integer, Stock> byItemId(List<Stock> stocks) {
+        return stocks.stream().collect(Collectors.toMap(stock -> stock.getItem().getId(), Function.identity()));
     }
 
     // Reports every shortage at once, for the whole order

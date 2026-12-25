@@ -7,7 +7,6 @@ import com.digicheese.digi_v2.dtos.PackagingOptionDTO;
 import com.digicheese.digi_v2.dtos.PackagingProposalDTO;
 import com.digicheese.digi_v2.exceptions.BusinessConflictException;
 import com.digicheese.digi_v2.exceptions.BusinessRuleException;
-import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
 import com.digicheese.digi_v2.models.HistoryAction;
 import com.digicheese.digi_v2.models.HistoryType;
 import com.digicheese.digi_v2.models.Order;
@@ -49,7 +48,7 @@ public class OrderPackagingService implements IOrderPackagingService {
 
     @Override
     public PackagingProposalDTO calculate(Integer orderId) {
-        Order order = orderRepository.findById(orderId).orElseThrow(() -> notFound(orderId));
+        Order order = orderRepository.findById(orderId).orElseThrow(() -> OrderService.notFound(orderId));
         checkPending(order);
         return packagingProposalService.propose(order);
     }
@@ -58,7 +57,7 @@ public class OrderPackagingService implements IOrderPackagingService {
     @Transactional
     public OrderDTO validate(Integer orderId, PackagingChoiceDTO choice) {
         // Locked before any other reading of the order, whose status could otherwise be out of date
-        Order order = orderRepository.findLockedById(orderId).orElseThrow(() -> notFound(orderId));
+        Order order = orderRepository.findLockedById(orderId).orElseThrow(() -> OrderService.notFound(orderId));
         checkPending(order);
 
         PackagingProposalDTO proposal = packagingProposalService.propose(order);
@@ -114,9 +113,5 @@ public class OrderPackagingService implements IOrderPackagingService {
             throw new BusinessConflictException("La commande " + order.getId() + " est au statut « "
                     + order.getStatus().getLabel() + " », son conditionnement ne peut plus être modifié");
         }
-    }
-
-    private static ResourceNotFoundException notFound(Integer id) {
-        return new ResourceNotFoundException("Aucune commande avec le numéro " + id);
     }
 }
