@@ -64,7 +64,7 @@ public class RoleController implements RoleControllerSwaggerDoc {
      * @return the matching role
      */
     @Override
-    @GetMapping("/by-label")
+    @GetMapping("/par-libelle")
     @PreAuthorize("hasRole('ADMIN')")
     public RoleDTO getRoleByLabel(@RequestParam String roleLabel) {
         return roleService.getByRoleLabel(roleLabel);

@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Every authenticated role can read, only administrators can write.
  */
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/utilisateurs")
 public class UserController implements UserControllerSwaggerDoc {
 
     private final IUserService userService;
@@ -64,7 +64,7 @@ public class UserController implements UserControllerSwaggerDoc {
      * @return the matching user
      */
     @Override
-    @GetMapping("/by-email")
+    @GetMapping("/par-email")
     @PreAuthorize("hasAnyRole('ADMIN', 'OP_COLIS', 'OP_STOCK')")
     public UserDTO getByEmail(@RequestParam String email) {
         return userService.getByEmail(email);
