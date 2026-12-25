@@ -105,9 +105,8 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.NOT_FOUND, exception.getMessage(), request);
     }
 
-    @ExceptionHandler(DuplicateResourceException.class)
-    public ResponseEntity<ErrorResponseDTO> handleDuplicateResource(
-            DuplicateResourceException exception, HttpServletRequest request) {
+    @ExceptionHandler({DuplicateResourceException.class, SystemRoleException.class})
+    public ResponseEntity<ErrorResponseDTO> handleConflict(RuntimeException exception, HttpServletRequest request) {
         logger.warn("Conflit de ressource sur {} : {}", request.getRequestURI(), exception.getMessage());
         return build(HttpStatus.CONFLICT, exception.getMessage(), request);
     }

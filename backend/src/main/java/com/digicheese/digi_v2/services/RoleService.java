@@ -5,8 +5,10 @@ import com.digicheese.digi_v2.dtos.RoleDTO;
 import com.digicheese.digi_v2.dtos.RoleUpdateDTO;
 import com.digicheese.digi_v2.exceptions.DuplicateResourceException;
 import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
+import com.digicheese.digi_v2.exceptions.SystemRoleException;
 import com.digicheese.digi_v2.mappers.RoleMapper;
 import com.digicheese.digi_v2.models.Role;
+import com.digicheese.digi_v2.models.SystemRole;
 import com.digicheese.digi_v2.models.User;
 import com.digicheese.digi_v2.repositories.RoleRepository;
 import com.digicheese.digi_v2.repositories.UserRepository;
@@ -80,6 +82,12 @@ public class RoleService implements IRoleService {
         if (dto.getRoleLabel() != null && !dto.getRoleLabel().trim().isEmpty()) {
             String normalizedRoleLabel = dto.getRoleLabel().trim();
 
+            if (SystemRole.isSystemRole(role.getRoleLabel())
+                    && !role.getRoleLabel().equals(normalizedRoleLabel)) {
+                throw new SystemRoleException(
+                        "Le rôle " + role.getRoleLabel() + " est un rôle système, il ne peut pas être renommé");
+            }
+
             roleRepository.findByRoleLabel(normalizedRoleLabel).ifPresent(existingRole -> {
                 if (!existingRole.getId().equals(role.getId())) {
                     throw new DuplicateResourceException("Le rôle " + normalizedRoleLabel + " existe déjà");
@@ -99,6 +107,11 @@ public class RoleService implements IRoleService {
         Role role = roleRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Aucun rôle avec l'identifiant " + id));
+
+        if (SystemRole.isSystemRole(role.getRoleLabel())) {
+            throw new SystemRoleException(
+                    "Le rôle " + role.getRoleLabel() + " est un rôle système, il ne peut pas être supprimé");
+        }
 
         Set<User> users = new HashSet<>(role.getUsers());
 
