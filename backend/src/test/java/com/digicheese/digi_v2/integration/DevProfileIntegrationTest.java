@@ -1,15 +1,18 @@
 package com.digicheese.digi_v2.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.digicheese.digi_v2.exceptions.BusinessRuleException;
 import com.digicheese.digi_v2.models.Customer;
 import com.digicheese.digi_v2.models.User;
 import com.digicheese.digi_v2.repositories.CustomerRepository;
 import com.digicheese.digi_v2.repositories.StockRepository;
 import com.digicheese.digi_v2.repositories.UserRepository;
+import com.digicheese.digi_v2.services.IOrderPackagingService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -28,6 +31,9 @@ class DevProfileIntegrationTest {
 
     @Autowired
     private CustomerRepository customerRepository;
+
+    @Autowired
+    private IOrderPackagingService orderPackagingService;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -50,7 +56,16 @@ class DevProfileIntegrationTest {
     @Test
     void seedsDemoOrdersInEveryStatus() {
         assertThat(jdbcTemplate.queryForList("SELECT status FROM orders ORDER BY id", String.class))
-                .containsExactly("PENDING", "PENDING", "ONGOING", "DONE");
+                .containsExactly("PENDING", "PENDING", "ONGOING", "DONE", "PENDING");
+        assertThat(jdbcTemplate.queryForList("SELECT status FROM orders WHERE packaging_id IS NOT NULL", String.class))
+                .containsExactlyInAnyOrder("ONGOING", "DONE");
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT quantity FROM stocks JOIN items ON items.id = item_id WHERE name = 'Tasse à fromage'",
+                        Integer.class))
+                .isEqualTo(118);
+        assertThatThrownBy(() -> orderPackagingService.calculate(jdbcTemplate.queryForObject(
+                        "SELECT id FROM orders WHERE comment = 'Aucun emballage possible'", Integer.class)))
+                .isInstanceOf(BusinessRuleException.class);
     }
 
     @Test
