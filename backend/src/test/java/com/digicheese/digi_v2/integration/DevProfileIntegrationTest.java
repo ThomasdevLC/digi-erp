@@ -12,6 +12,7 @@ import com.digicheese.digi_v2.repositories.StockRepository;
 import com.digicheese.digi_v2.repositories.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -29,6 +30,9 @@ class DevProfileIntegrationTest {
     private CustomerRepository customerRepository;
 
     @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
     private StockRepository stockRepository;
 
     @Test
@@ -41,6 +45,12 @@ class DevProfileIntegrationTest {
     @Test
     void seedsDemoStocks() {
         assertThat(stockRepository.count()).isEqualTo(12);
+    }
+
+    @Test
+    void seedsDemoOrdersInEveryStatus() {
+        assertThat(jdbcTemplate.queryForList("SELECT status FROM orders ORDER BY id", String.class))
+                .containsExactly("PENDING", "PENDING", "ONGOING", "DONE");
     }
 
     @Test

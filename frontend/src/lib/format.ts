@@ -21,3 +21,24 @@ export function centsToEuros(cents: number): string {
     const digits = String(cents).padStart(3, '0')
     return `${digits.slice(0, -2)},${digits.slice(-2)}`
 }
+
+interface PostalAddress {
+    streetNumber: string
+    streetName: string
+    addition1: string | null
+    addition2: string | null
+    addition3: string | null
+    townName: string
+    postalCode: string
+}
+
+export const formatAddress = (address: PostalAddress) =>
+    [
+        `${address.streetNumber} ${address.streetName}`,
+        address.addition1,
+        address.addition2,
+        address.addition3,
+        `${address.postalCode} ${address.townName}`,
+    ]
+        .filter(Boolean)
+        .join(', ')

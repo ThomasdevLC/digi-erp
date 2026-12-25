@@ -7,6 +7,7 @@ import com.digicheese.digi_v2.dtos.CustomerSearchDTO;
 import com.digicheese.digi_v2.dtos.CustomerSummaryDTO;
 import com.digicheese.digi_v2.dtos.HistoryEntryDTO;
 import com.digicheese.digi_v2.dtos.PageDTO;
+import com.digicheese.digi_v2.exceptions.BusinessConflictException;
 import com.digicheese.digi_v2.exceptions.BusinessRuleException;
 import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
 import com.digicheese.digi_v2.mappers.CustomerMapper;
@@ -16,6 +17,7 @@ import com.digicheese.digi_v2.models.HistoryAction;
 import com.digicheese.digi_v2.models.HistoryType;
 import com.digicheese.digi_v2.models.Town;
 import com.digicheese.digi_v2.repositories.CustomerRepository;
+import com.digicheese.digi_v2.repositories.OrderRepository;
 import com.digicheese.digi_v2.repositories.TownRepository;
 import java.util.List;
 import java.util.Map;
@@ -34,12 +36,17 @@ public class CustomerService implements ICustomerService {
 
     private final CustomerRepository customerRepository;
     private final TownRepository townRepository;
+    private final OrderRepository orderRepository;
     private final IHistoryService historyService;
 
     public CustomerService(
-            CustomerRepository customerRepository, TownRepository townRepository, IHistoryService historyService) {
+            CustomerRepository customerRepository,
+            TownRepository townRepository,
+            OrderRepository orderRepository,
+            IHistoryService historyService) {
         this.customerRepository = customerRepository;
         this.townRepository = townRepository;
+        this.orderRepository = orderRepository;
         this.historyService = historyService;
     }
 
@@ -97,6 +104,9 @@ public class CustomerService implements ICustomerService {
     @Transactional
     public void delete(Integer id) {
         Customer customer = findCustomer(id);
+        if (orderRepository.existsByCustomerId(id)) {
+            throw new BusinessConflictException("Ce client ne peut pas être supprimé : il a des commandes");
+        }
         historyService.record(HistoryType.CUSTOMER, id, HistoryAction.DELETED, "Fiche client supprimée");
         customerRepository.delete(customer);
     }

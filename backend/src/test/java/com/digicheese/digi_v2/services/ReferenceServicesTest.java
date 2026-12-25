@@ -25,6 +25,7 @@ import com.digicheese.digi_v2.models.Stock;
 import com.digicheese.digi_v2.models.Town;
 import com.digicheese.digi_v2.repositories.AddressRepository;
 import com.digicheese.digi_v2.repositories.ItemRepository;
+import com.digicheese.digi_v2.repositories.OrderRepository;
 import com.digicheese.digi_v2.repositories.SettingRepository;
 import com.digicheese.digi_v2.repositories.ShippingFeeRepository;
 import com.digicheese.digi_v2.repositories.StockRepository;
@@ -49,6 +50,9 @@ class ReferenceServicesTest {
     private StockRepository stockRepository;
 
     @Mock
+    private OrderRepository orderRepository;
+
+    @Mock
     private TownRepository townRepository;
 
     @Mock
@@ -67,7 +71,7 @@ class ReferenceServicesTest {
 
     @BeforeEach
     void createService() {
-        itemService = new ItemService(itemRepository, stockRepository, historyService);
+        itemService = new ItemService(itemRepository, stockRepository, orderRepository, historyService);
     }
 
     @Test
@@ -123,6 +127,17 @@ class ReferenceServicesTest {
                 .hasMessageContaining("il en reste 3 en stock");
         verify(itemRepository, never()).delete(any());
         verifyNoInteractions(historyService);
+    }
+
+    @Test
+    void refusesToDeleteAnItemUsedByAnOrder() {
+        when(itemRepository.findById(1)).thenReturn(Optional.of(item(1)));
+        when(orderRepository.existsByLinesItemId(1)).thenReturn(true);
+
+        assertThatThrownBy(() -> itemService.delete(1))
+                .isInstanceOf(BusinessConflictException.class)
+                .hasMessageContaining("des commandes l'utilisent");
+        verify(itemRepository, never()).delete(any());
     }
 
     @Test
