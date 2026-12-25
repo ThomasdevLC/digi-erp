@@ -13,7 +13,10 @@ import { MAX_COMMENT_LENGTH, parseQuantity } from '@/schemas/stock.schema'
 import type { Stock } from '@/schemas/stock.schema'
 import { useInventoryDraft, useInventoryDraftStore } from '@/store/inventory-draft.store'
 import { Route as authenticatedRoute } from './authenticated'
+import { QueryStatus } from '@/components/QueryStatus'
 import { Table } from '@/components/Table'
+
+const COLUMNS = ['Article', 'Quantité en stock', 'Quantité comptée', 'Écart']
 
 export const Route = createRoute({
     getParentRoute: () => authenticatedRoute,
@@ -33,10 +36,7 @@ function NewInventoryPage() {
                 Un article laissé vide n’est pas compté : son stock ne change pas. Pour un article
                 absent du rayon, saisissez 0.
             </p>
-            {stocks.isPending && <p role="status">Chargement…</p>}
-            {stocks.isError && (
-                <ErrorAlert error={stocks.error} onRetry={() => void stocks.refetch()} />
-            )}
+            <QueryStatus query={stocks} />
             {stocks.data?.length === 0 && <p role="status">Aucun article enregistré.</p>}
             {stocks.data && stocks.data.length > 0 && <InventoryForm stocks={stocks.data} />}
         </>
@@ -117,16 +117,7 @@ function InventoryForm({ stocks }: { stocks: Stock[] }) {
                 // Enter must not save the inventory
                 onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
             />
-            <Table>
-                <caption>Quantités comptées</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">Article</th>
-                        <th scope="col">Quantité en stock</th>
-                        <th scope="col">Quantité comptée</th>
-                        <th scope="col">Écart</th>
-                    </tr>
-                </thead>
+            <Table caption="Quantités comptées" columns={COLUMNS}>
                 <tbody>
                     {stocks.filter(isShown).map((stock) => (
                         <InventoryCountRow

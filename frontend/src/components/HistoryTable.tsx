@@ -2,22 +2,15 @@ import { formatDate } from '@/lib/format'
 import type { History } from '@/schemas/customer.schema'
 import { Table } from './Table'
 
+const COLUMNS = ['Date', 'Action', 'Auteur', 'Détail']
+
 const ACTIONS = { CREATED: 'Création', UPDATED: 'Modification', DELETED: 'Suppression' }
 
 export function HistoryTable({ entries }: { entries: History }) {
     if (entries.length === 0) return <p>Aucune action enregistrée.</p>
 
     return (
-        <Table>
-            <caption>Actions, de la plus récente à la plus ancienne</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Date</th>
-                    <th scope="col">Action</th>
-                    <th scope="col">Auteur</th>
-                    <th scope="col">Détail</th>
-                </tr>
-            </thead>
+        <Table caption="Actions, de la plus récente à la plus ancienne" columns={COLUMNS}>
             <tbody>
                 {entries.map(({ id, createdAt, action, author, detail }) => (
                     <tr key={id}>

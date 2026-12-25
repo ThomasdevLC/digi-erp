@@ -42,15 +42,10 @@ function Parcels({ period }: { period: Period }) {
             {isPending && <p role="status">Chargement…</p>}
             {data && !isError && (
                 <>
-                    <Table>
-                        <caption>Activité par mois</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">Mois</th>
-                                <th scope="col">Commandes créées</th>
-                                <th scope="col">Colis expédiés</th>
-                            </tr>
-                        </thead>
+                    <Table
+                        caption="Activité par mois"
+                        columns={['Mois', 'Commandes créées', 'Colis expédiés']}
+                    >
                         <tbody>
                             {data.months.map(({ month, createdOrders, shippedOrders }) => (
                                 <tr key={month}>
@@ -70,14 +65,7 @@ function Parcels({ period }: { period: Period }) {
                     {data.packagings.length === 0 ? (
                         <p>Aucun colis expédié sur cette période.</p>
                     ) : (
-                        <Table>
-                            <caption>Colis par emballage</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">Emballage</th>
-                                    <th scope="col">Colis</th>
-                                </tr>
-                            </thead>
+                        <Table caption="Colis par emballage" columns={['Emballage', 'Colis']}>
                             <tbody>
                                 {data.packagings.map(({ packagingName, parcels }) => (
                                     <tr key={packagingName}>

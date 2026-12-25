@@ -30,21 +30,20 @@ export function TodayOrdersCard({ today }: CardProps) {
                     />
                 )
             }
-            error={current.error ?? previous.error}
-            onRetry={() => {
-                void current.refetch()
-                void previous.refetch()
+            query={{
+                error: current.error ?? previous.error,
+                refetch: () => Promise.all([current.refetch(), previous.refetch()]),
             }}
         />
     )
 }
 
 export function ShippedParcelsCard({ today }: CardProps) {
-    const { data, error, refetch } = useParcelStatistics({
+    const query = useParcelStatistics({
         start: startOfPreviousMonth(today),
         end: today,
     })
-    const [previous, current] = data?.months ?? []
+    const [previous, current] = query.data?.months ?? []
 
     return (
         <StatCard
@@ -52,23 +51,21 @@ export function ShippedParcelsCard({ today }: CardProps) {
             label="Colis expédiés ce mois-ci"
             value={current && formatNumber(current.shippedOrders)}
             hint={previous && `Mois précédent : ${formatNumber(previous.shippedOrders)}`}
-            error={error}
-            onRetry={() => void refetch()}
+            query={query}
         />
     )
 }
 
 export function OngoingOrdersCard({ today, withDelay }: CardProps & { withDelay: boolean }) {
-    const { data, error, refetch } = useOrders({ status: 'ONGOING' })
+    const query = useOrders({ status: 'ONGOING' })
 
     return (
         <StatCard
             icon="bell"
             label="En préparation"
-            value={data && formatNumber(data.totalElements)}
+            value={query.data && formatNumber(query.data.totalElements)}
             hint={withDelay ? <AverageDelay today={today} /> : 'Commandes à expédier'}
-            error={error}
-            onRetry={() => void refetch()}
+            query={query}
         />
     )
 }

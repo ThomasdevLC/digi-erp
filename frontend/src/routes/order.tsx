@@ -12,9 +12,12 @@ import { checkAccess } from '@/lib/access'
 import { formatAddress, formatDate, formatEuros, formatNumber } from '@/lib/format'
 import type { Order } from '@/schemas/order.schema'
 import { Route as authenticatedRoute } from './authenticated'
+import { QueryStatus } from '@/components/QueryStatus'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Panel } from '@/components/Panel'
 import { Table } from '@/components/Table'
+
+const COLUMNS = ['Article', 'Quantité', 'Points', 'Valeur']
 
 export const Route = createRoute({
     getParentRoute: () => authenticatedRoute,
@@ -31,10 +34,7 @@ function OrderPage() {
     return (
         <>
             <Link to="/commandes">Retour aux commandes</Link>
-            {order.isPending && <p role="status">Chargement…</p>}
-            {order.isError && (
-                <ErrorAlert error={order.error} onRetry={() => void order.refetch()} />
-            )}
+            <QueryStatus query={order} />
             {order.data && <OrderDetail key={orderId} order={order.data} />}
             {order.data && <HistoryPanel history={history} />}
         </>
@@ -159,15 +159,7 @@ const DeliveryPanel = ({ order }: { order: Order }) => (
 )
 
 const OrderLines = ({ order }: { order: Order }) => (
-    <Table aria-label="Articles commandés">
-        <thead>
-            <tr>
-                <th scope="col">Article</th>
-                <th scope="col">Quantité</th>
-                <th scope="col">Points</th>
-                <th scope="col">Valeur</th>
-            </tr>
-        </thead>
+    <Table aria-label="Articles commandés" columns={COLUMNS}>
         <tbody>
             {order.lines.map((line) => (
                 <tr key={line.itemId}>

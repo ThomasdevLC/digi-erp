@@ -5,6 +5,7 @@ import { wholeNumber } from '@/schemas/reference.schema'
 import type { Setting } from '@/schemas/reference.schema'
 import { ErrorAlert } from './ErrorAlert'
 import { Field } from './Field'
+import { QueryStatus } from './QueryStatus'
 
 export function SettingsSection() {
     const settings = useSettings()
@@ -12,10 +13,7 @@ export function SettingsSection() {
     return (
         <section className="panel padded" aria-labelledby="settings-title">
             <h2 id="settings-title">Paramètres</h2>
-            {settings.isPending && <p role="status">Chargement…</p>}
-            {settings.isError && (
-                <ErrorAlert error={settings.error} onRetry={() => void settings.refetch()} />
-            )}
+            <QueryStatus query={settings} />
             {settings.data?.map((setting) => (
                 <SettingForm key={setting.code} setting={setting} />
             ))}

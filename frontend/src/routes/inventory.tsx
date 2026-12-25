@@ -7,6 +7,8 @@ import { formatDate, formatGap, formatNumber } from '@/lib/format'
 import { Route as authenticatedRoute } from './authenticated'
 import { Table } from '@/components/Table'
 
+const COLUMNS = ['Article', 'Quantité théorique', 'Quantité comptée', 'Écart']
+
 export const Route = createRoute({
     getParentRoute: () => authenticatedRoute,
     path: '/inventaires/$inventoryId',
@@ -38,16 +40,7 @@ function InventoryPage() {
                         path={`/documents/inventaires/${inventory.id}`}
                         label="Rapport (PDF)"
                     />
-                    <Table>
-                        <caption>Articles comptés</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">Article</th>
-                                <th scope="col">Quantité théorique</th>
-                                <th scope="col">Quantité comptée</th>
-                                <th scope="col">Écart</th>
-                            </tr>
-                        </thead>
+                    <Table caption="Articles comptés" columns={COLUMNS}>
                         <tbody>
                             {inventory.lines.map((line) => (
                                 <tr key={line.itemName}>

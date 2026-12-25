@@ -5,9 +5,9 @@ import { saveReference } from '@/api/reference.api'
 import { useDeleteReference, useReferences } from '@/hooks/useReference'
 import { useConfirm } from '@/hooks/useConfirm'
 import { formatNumber } from '@/lib/format'
+import { CreateButton } from './CreateButton'
 import { ErrorAlert } from './ErrorAlert'
-import { Icon } from './Icon'
-import { Pagination } from './Pagination'
+import { PagedList } from './PagedList'
 import { ReferenceForm } from './ReferenceForm'
 import type { FormField, FormValues } from './ReferenceForm'
 import { RowActions } from './RowActions'
@@ -73,42 +73,29 @@ export function ReferenceSection<T extends { id: number }>(reference: Reference<
             <div className="toolbar">
                 <SearchField
                     label={searchLabel}
-                    placeholder={searchLabel}
                     value={search.search}
                     onSearch={(text) => setSearch({ search: text, page: 1 })}
                 />
-                <button
-                    type="button"
-                    className="button-accent button-small"
-                    onClick={() => setEdited('new')}
-                >
-                    <Icon name="plus" size={16} />
-                    {createLabel}
-                </button>
+                <CreateButton label={createLabel} onClick={() => setEdited('new')} />
             </div>
             {reference.note && <p className="note">{reference.note}</p>}
             {deletion.error && <ErrorAlert error={deletion.error} />}
-            {references.isPending && <p role="status">Chargement…</p>}
-            {references.isError && (
-                <ErrorAlert error={references.error} onRetry={() => void references.refetch()} />
-            )}
-            {references.data?.content.length === 0 && <p role="status">Aucun résultat.</p>}
-            {references.data && references.data.content.length > 0 && (
-                <Results
-                    columns={reference.columns}
-                    rows={references.data.content}
-                    total={`${formatNumber(references.data.totalElements)} résultat(s)`}
-                    isBusy={references.isFetching}
-                    actions={actions}
-                />
-            )}
-            {references.data && (
-                <Pagination
-                    page={search.page}
-                    totalPages={references.data.totalPages}
-                    onChange={(page) => setSearch({ ...search, page })}
-                />
-            )}
+            <PagedList
+                query={references}
+                page={search.page}
+                empty="Aucun résultat."
+                onPageChange={(page) => setSearch({ ...search, page })}
+            >
+                {(data) => (
+                    <Results
+                        columns={reference.columns}
+                        rows={data.content}
+                        total={`${formatNumber(data.totalElements)} résultat(s)`}
+                        isBusy={references.isFetching}
+                        actions={actions}
+                    />
+                )}
+            </PagedList>
         </section>
     )
 }
@@ -128,8 +115,7 @@ function Results<T extends { id: number }>({
     actions,
 }: ResultsProps<T>) {
     return (
-        <Table aria-busy={isBusy}>
-            <caption>{total}</caption>
+        <Table aria-busy={isBusy} caption={`${total}`}>
             <thead>
                 <tr>
                     {columns.map(({ label }) => (

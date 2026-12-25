@@ -5,7 +5,7 @@ import { fetchStocks } from '@/api/stocks.api'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useSaveOrder } from '@/hooks/useOrders'
 import { formatAddress, formatEuros, formatNumber } from '@/lib/format'
-import { ApiError } from '@/lib/http-client'
+import { fieldErrorsOf } from '@/lib/http-client'
 import type { Customer } from '@/schemas/customer.schema'
 import { newOrderFormSchema, orderFormSchema } from '@/schemas/order.schema'
 import type { Order, OrderFormInput, OrderFormOutput } from '@/schemas/order.schema'
@@ -48,11 +48,11 @@ export function OrderForm({
     onChangeCustomer,
 }: OrderFormProps) {
     const id = useId()
-    const { confirm, dialog } = useConfirm()
+    const { confirmLoss, dialog } = useConfirm()
     const { mutate, reset, error, isPending } = useSaveOrder(
         order ? { orderId: order.id } : { customerId: customer.id },
     )
-    const fieldErrors = error instanceof ApiError ? error.fieldErrors : {}
+    const fieldErrors = fieldErrorsOf(error)
     const {
         control,
         register,
@@ -65,7 +65,6 @@ export function OrderForm({
     const { fields, append, remove } = useFieldArray({ control, name: 'lines' })
     const lines = useWatch({ control, name: 'lines' })
 
-    const total = (field: 'points' | 'valueCents') => sumOf(field, lines)
     const addressError = errors.addressId?.message ?? fieldErrors.addressId
     const commentError = errors.comment?.message ?? fieldErrors.comment
     const linesError = errors.lines?.message ?? errors.lines?.root?.message ?? fieldErrors.lines
@@ -113,14 +112,7 @@ export function OrderForm({
     }
 
     const leave = async (action: () => void) => {
-        const confirmed =
-            !isDirty ||
-            (await confirm({
-                title: 'Abandonner la saisie ?',
-                message: 'Ce que vous avez saisi n’est pas enregistré et sera perdu.',
-                danger: true,
-            }))
-        if (confirmed) action()
+        if (await confirmLoss(isDirty)) action()
     }
 
     const add = (stock: Stock) =>
@@ -243,8 +235,8 @@ export function OrderForm({
                         <p className={styles.total}>
                             <span>Total</span>{' '}
                             <strong>
-                                {formatNumber(total('points'))} points,{' '}
-                                {formatEuros(total('valueCents'))}
+                                {formatNumber(sumOf('points', lines))} points,{' '}
+                                {formatEuros(sumOf('valueCents', lines))}
                             </strong>
                         </p>
                         {error && <ErrorAlert error={error} />}

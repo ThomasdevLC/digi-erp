@@ -1,7 +1,7 @@
 import { createRoute, Link } from '@tanstack/react-router'
 import { DownloadButton } from '@/components/DownloadButton'
-import { ErrorAlert } from '@/components/ErrorAlert'
-import { Pagination } from '@/components/Pagination'
+import { PageHeader } from '@/components/PageHeader'
+import { PagedList } from '@/components/PagedList'
 import { SearchField } from '@/components/SearchField'
 import { SortableHeaders } from '@/components/SortableHeaders'
 import { useStocks } from '@/hooks/useStocks'
@@ -39,17 +39,11 @@ function StocksPage() {
 
     return (
         <>
-            <div className="page-header">
-                <div>
-                    <h1>Stocks</h1>
-                    <p>Consultez les quantités disponibles</p>
-                </div>
-            </div>
+            <PageHeader title="Stocks" subtitle="Consultez les quantités disponibles" />
             <section className="panel" aria-label="Stocks">
                 <div className="toolbar">
                     <SearchField
                         label="Rechercher un article"
-                        placeholder="Rechercher un article"
                         value={search.name ?? ''}
                         onSearch={(text) =>
                             void navigate({
@@ -71,70 +65,65 @@ function StocksPage() {
                         </div>
                     )}
                 </div>
-                {stocks.isPending && <p role="status">Chargement…</p>}
-                {stocks.isError && (
-                    <ErrorAlert error={stocks.error} onRetry={() => void stocks.refetch()} />
-                )}
-                {stocks.data?.content.length === 0 && <p role="status">Aucun article trouvé.</p>}
-                {stocks.data && stocks.data.content.length > 0 && (
-                    <Table aria-busy={stocks.isFetching}>
-                        <caption>
-                            {formatNumber(stocks.data.totalElements)} article(s) trouvé(s)
-                        </caption>
-                        <thead>
-                            <SortableHeaders
-                                columns={COLUMNS}
-                                sort={search.sort ?? 'NAME'}
-                                direction={search.direction ?? 'ASC'}
-                                onSort={(sort, direction) =>
-                                    void navigate({
-                                        search: { ...search, sort, direction, page: undefined },
-                                    })
-                                }
-                            />
-                        </thead>
-                        <tbody>
-                            {stocks.data.content.map((stock) => (
-                                <tr key={stock.id}>
-                                    <td>
-                                        {canManage ? (
-                                            <Link
-                                                to="/stocks/$stockId"
-                                                params={{ stockId: String(stock.id) }}
-                                            >
-                                                {stock.itemName}
-                                            </Link>
-                                        ) : (
-                                            stock.itemName
-                                        )}
-                                    </td>
-                                    <td>
-                                        {formatNumber(stock.quantity)}
-                                        {stock.quantity === 0 && (
-                                            <>
-                                                {' '}
-                                                <span className="shortage">Rupture</span>
-                                            </>
-                                        )}
-                                    </td>
-                                    <td>{formatNumber(stock.points)}</td>
-                                    <td>{formatNumber(stock.weightGrams)}</td>
-                                    <td>
-                                        {stock.lengthMm} × {stock.widthMm} × {stock.heightMm}
-                                    </td>
-                                    <td>{formatVolume(stock.volumeMm3)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </Table>
-                )}
-                {stocks.data && (
-                    <Pagination
-                        page={search.page ?? 1}
-                        totalPages={stocks.data.totalPages}
-                        onChange={(page) => void navigate({ search: { ...search, page } })}
-                    />
-                )}
+                <PagedList
+                    query={stocks}
+                    page={search.page ?? 1}
+                    empty="Aucun article trouvé."
+                    onPageChange={(page) => void navigate({ search: { ...search, page } })}
+                >
+                    {(data) => (
+                        <Table
+                            aria-busy={stocks.isFetching}
+                            caption={`${formatNumber(data.totalElements)} article(s) trouvé(s)`}
+                        >
+                            <thead>
+                                <SortableHeaders
+                                    columns={COLUMNS}
+                                    sort={search.sort ?? 'NAME'}
+                                    direction={search.direction ?? 'ASC'}
+                                    onSort={(sort, direction) =>
+                                        void navigate({
+                                            search: { ...search, sort, direction, page: undefined },
+                                        })
+                                    }
+                                />
+                            </thead>
+                            <tbody>
+                                {data.content.map((stock) => (
+                                    <tr key={stock.id}>
+                                        <td>
+                                            {canManage ? (
+                                                <Link
+                                                    to="/stocks/$stockId"
+                                                    params={{ stockId: String(stock.id) }}
+                                                >
+                                                    {stock.itemName}
+                                                </Link>
+                                            ) : (
+                                                stock.itemName
+                                            )}
+                                        </td>
+                                        <td>
+                                            {formatNumber(stock.quantity)}
+                                            {stock.quantity === 0 && (
+                                                <>
+                                                    {' '}
+                                                    <span className="shortage">Rupture</span>
+                                                </>
+                                            )}
+                                        </td>
+                                        <td>{formatNumber(stock.points)}</td>
+                                        <td>{formatNumber(stock.weightGrams)}</td>
+                                        <td>
+                                            {stock.lengthMm} × {stock.widthMm} × {stock.heightMm}
+                                        </td>
+                                        <td>{formatVolume(stock.volumeMm3)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </Table>
+                    )}
+                </PagedList>
             </section>
         </>
     )

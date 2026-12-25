@@ -20,37 +20,26 @@ export function SortableHeaders<S extends string>({
 
     return (
         <tr>
-            {columns.map((column) => (
-                <th
-                    key={column.label}
-                    scope="col"
-                    aria-sort={
-                        column.sort !== sort
-                            ? undefined
-                            : direction === 'ASC'
-                              ? 'ascending'
-                              : 'descending'
-                    }
-                >
-                    {column.sort ? (
-                        <button type="button" onClick={() => sortBy(column.sort!)}>
-                            {column.label}
-                            <Icon
-                                name={
-                                    column.sort !== sort
-                                        ? 'sortable'
-                                        : direction === 'ASC'
-                                          ? 'ascending'
-                                          : 'descending'
-                                }
-                                size={16}
-                            />
-                        </button>
-                    ) : (
-                        column.label
-                    )}
-                </th>
-            ))}
+            {columns.map((column) => {
+                const order =
+                    column.sort !== sort
+                        ? undefined
+                        : direction === 'ASC'
+                          ? 'ascending'
+                          : 'descending'
+                return (
+                    <th key={column.label} scope="col" aria-sort={order}>
+                        {column.sort ? (
+                            <button type="button" onClick={() => sortBy(column.sort!)}>
+                                {column.label}
+                                <Icon name={order ?? 'sortable'} size={16} />
+                            </button>
+                        ) : (
+                            column.label
+                        )}
+                    </th>
+                )
+            })}
         </tr>
     )
 }

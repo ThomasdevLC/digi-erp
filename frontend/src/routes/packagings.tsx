@@ -1,4 +1,5 @@
 import { createRoute, Link } from '@tanstack/react-router'
+import { PageHeader } from '@/components/PageHeader'
 import { PackagingsSection } from '@/components/references'
 import { StatCard } from '@/components/StatCard'
 import { useReferences, useSettings } from '@/hooks/useReference'
@@ -25,12 +26,10 @@ function PackagingsPage() {
 
     return (
         <>
-            <div className="page-header">
-                <div>
-                    <h1>Gestion des conditionnements</h1>
-                    <p>Gérez les emballages de vos colis</p>
-                </div>
-            </div>
+            <PageHeader
+                title="Gestion des conditionnements"
+                subtitle="Gérez les emballages de vos colis"
+            />
             <div className="card-grid">
                 <TotalCard />
                 <MostUsedCard period={year} />
@@ -43,7 +42,7 @@ function PackagingsPage() {
 }
 
 function TotalCard() {
-    const { data, error, refetch } = useReferences('/emballages', packagingSchema, {
+    const query = useReferences('/emballages', packagingSchema, {
         search: '',
         page: 1,
     })
@@ -52,10 +51,9 @@ function TotalCard() {
         <StatCard
             icon="packaging"
             label="Total emballages"
-            value={data && formatNumber(data.totalElements)}
+            value={query.data && formatNumber(query.data.totalElements)}
             hint="Au total"
-            error={error}
-            onRetry={() => void refetch()}
+            query={query}
         />
     )
 }
@@ -71,23 +69,22 @@ function mostUsed({ packagings }: ParcelStatistics) {
 }
 
 function MostUsedCard({ period }: { period: Period }) {
-    const { data, error, refetch } = useParcelStatistics(period)
+    const query = useParcelStatistics(period)
 
     return (
         <StatCard
             icon="up"
             label="Le plus utilisé"
-            {...(data && mostUsed(data))}
-            error={error}
-            onRetry={() => void refetch()}
+            {...(query.data && mostUsed(query.data))}
+            query={query}
         />
     )
 }
 
 function WeekCard({ period }: { period: Period }) {
-    const { data, error, refetch } = useParcelStatistics(period)
+    const query = useParcelStatistics(period)
     // A week may cover two months
-    const shipped = data?.months.reduce((sum, { shippedOrders }) => sum + shippedOrders, 0)
+    const shipped = query.data?.months.reduce((sum, { shippedOrders }) => sum + shippedOrders, 0)
 
     return (
         <StatCard
@@ -95,28 +92,26 @@ function WeekCard({ period }: { period: Period }) {
             label="Colis cette semaine"
             value={shipped === undefined ? undefined : formatNumber(shipped)}
             hint={`Expédiés depuis le lundi ${formatDay(period.start)}`}
-            error={error}
-            onRetry={() => void refetch()}
+            query={query}
         />
     )
 }
 
 function FillRateCard() {
-    const { data, error, refetch } = useSettings()
-    const rate = data?.find(({ code }) => code === FILL_RATE)
+    const query = useSettings()
+    const rate = query.data?.find(({ code }) => code === FILL_RATE)
 
     return (
         <StatCard
             icon="fill"
             label="Remplissage maximum"
-            value={data && (rate ? `${rate.value} %` : 'Non défini')}
+            value={query.data && (rate ? `${rate.value} %` : 'Non défini')}
             hint={
                 <Link to="/parametres-metier" search={{ section: 'parametres' }}>
                     Modifier le taux
                 </Link>
             }
-            error={error}
-            onRetry={() => void refetch()}
+            query={query}
         />
     )
 }

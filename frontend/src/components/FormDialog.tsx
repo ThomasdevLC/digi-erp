@@ -40,21 +40,13 @@ export function FormDialog({
 }: FormDialogProps) {
     const titleId = useId()
     const dialog = useRef<HTMLDialogElement>(null)
-    const { confirm, dialog: confirmation } = useConfirm()
+    const { confirmLoss, dialog: confirmation } = useConfirm()
 
     useEffect(() => dialog.current?.showModal(), [])
 
     const leave = async () => {
         // A refusal of the API must not go unnoticed
-        if (isPending) return
-        const confirmed =
-            !isDirty ||
-            (await confirm({
-                title: 'Abandonner la saisie ?',
-                message: 'Ce que vous avez saisi n’est pas enregistré et sera perdu.',
-                danger: true,
-            }))
-        if (confirmed) dialog.current?.close()
+        if (!isPending && (await confirmLoss(isDirty))) dialog.current?.close()
     }
 
     // Browsers let a repeated Escape close the dialog without asking: the key is handled here

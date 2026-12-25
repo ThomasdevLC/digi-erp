@@ -20,6 +20,15 @@ export function useConfirm() {
             setRequests((current) => [...current, request])
         })
 
+    const confirmLoss = (isDirty: boolean) =>
+        isDirty
+            ? confirm({
+                  title: 'Abandonner la saisie ?',
+                  message: 'Ce que vous avez saisi n’est pas enregistré et sera perdu.',
+                  danger: true,
+              })
+            : Promise.resolve(true)
+
     const dialog = requests.map(({ id, title, message, danger, answer }) => (
         <ConfirmDialog
             key={id}
@@ -33,5 +42,5 @@ export function useConfirm() {
         />
     ))
 
-    return { confirm, dialog }
+    return { confirm, confirmLoss, dialog }
 }

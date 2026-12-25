@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { createRoute } from '@tanstack/react-router'
 import { saveRole } from '@/api/users.api'
+import { CreateButton } from '@/components/CreateButton'
 import { ErrorAlert } from '@/components/ErrorAlert'
-import { Icon } from '@/components/Icon'
+import { PageHeader } from '@/components/PageHeader'
 import { Pagination } from '@/components/Pagination'
 import { ReferenceForm } from '@/components/ReferenceForm'
 import { RowActions } from '@/components/RowActions'
@@ -12,6 +13,7 @@ import { Table } from '@/components/Table'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useDeleteReference } from '@/hooks/useReference'
 import { useRoles, useUsers } from '@/hooks/useUsers'
+import { useLocalList } from '@/hooks/useLocalList'
 import { checkAccess } from '@/lib/access'
 import { formatNumber } from '@/lib/format'
 import { isSystemRole, roleInputSchema, roleName } from '@/schemas/user.schema'
@@ -20,7 +22,7 @@ import { Route as authenticatedRoute } from './authenticated'
 import badges from '@/components/RoleBadges.module.css'
 import styles from './roles.module.css'
 
-const PAGE_SIZE = 10
+const COLUMNS = ['ID', 'Libellé du rôle', 'Utilisateurs', 'Actions']
 
 export const Route = createRoute({
     getParentRoute: () => authenticatedRoute,
@@ -41,12 +43,10 @@ function RolesPage() {
 
     return (
         <>
-            <div className="page-header">
-                <div>
-                    <h1>Gestion des rôles</h1>
-                    <p>Définissez les rôles attribuables aux utilisateurs de l’application</p>
-                </div>
-            </div>
+            <PageHeader
+                title="Gestion des rôles"
+                subtitle="Définissez les rôles attribuables aux utilisateurs de l’application"
+            />
             {error ? (
                 <ErrorAlert
                     error={error}
@@ -101,18 +101,12 @@ function RoleCards({ roles, users }: RolesProps) {
 }
 
 function RoleList({ roles, users }: RolesProps) {
-    const [search, setSearch] = useState({ text: '', page: 1 })
     const [edited, setEdited] = useState<Role | 'new' | null>(null)
     const deletion = useDeleteReference('/roles')
     const { confirm, dialog } = useConfirm()
     const role = edited === 'new' || edited === null ? undefined : edited
 
-    const found = roles.filter(({ roleLabel }) =>
-        `${roleName(roleLabel)} ${roleLabel}`.toLowerCase().includes(search.text.toLowerCase()),
-    )
-    const totalPages = Math.ceil(found.length / PAGE_SIZE)
-    // The list may have become shorter
-    const page = Math.min(search.page, Math.max(totalPages, 1))
+    const list = useLocalList(roles, ({ roleLabel }) => `${roleName(roleLabel)} ${roleLabel}`)
 
     const remove = async (deleted: Role) => {
         const count = countUsers(users, deleted)
@@ -142,41 +136,20 @@ function RoleList({ roles, users }: RolesProps) {
                 />
             )}
             <div className="toolbar">
-                <SearchField
-                    label="Rechercher un rôle"
-                    placeholder="Rechercher un rôle"
-                    value={search.text}
-                    onSearch={(text) => setSearch({ text, page: 1 })}
-                />
-                <button
-                    type="button"
-                    className="button-accent button-small"
-                    onClick={() => setEdited('new')}
-                >
-                    <Icon name="plus" size={16} />
-                    Ajouter un rôle
-                </button>
+                <SearchField label="Rechercher un rôle" {...list.search} />
+                <CreateButton label="Ajouter un rôle" onClick={() => setEdited('new')} />
             </div>
             <p className="note">
                 Un rôle ajouté ici ne donne accès à aucune page : seuls les rôles système ouvrent
                 des droits.
             </p>
             {deletion.error && <ErrorAlert error={deletion.error} />}
-            {found.length === 0 ? (
+            {list.total === 0 ? (
                 <p role="status">Aucun rôle trouvé.</p>
             ) : (
-                <Table>
-                    <caption>{formatNumber(found.length)} rôle(s) trouvé(s)</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">ID</th>
-                            <th scope="col">Libellé du rôle</th>
-                            <th scope="col">Utilisateurs</th>
-                            <th scope="col">Actions</th>
-                        </tr>
-                    </thead>
+                <Table caption={`${formatNumber(list.total)} rôle(s) trouvé(s)`} columns={COLUMNS}>
                     <tbody>
-                        {found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((current) => (
+                        {list.rows.map((current) => (
                             <tr key={current.id}>
                                 <td>{current.id}</td>
                                 <td className={styles.label}>{roleName(current.roleLabel)}</td>
@@ -202,11 +175,7 @@ function RoleList({ roles, users }: RolesProps) {
                     </tbody>
                 </Table>
             )}
-            <Pagination
-                page={page}
-                totalPages={totalPages}
-                onChange={(newPage) => setSearch({ ...search, page: newPage })}
-            />
+            <Pagination {...list.pagination} />
         </section>
     )
 }
