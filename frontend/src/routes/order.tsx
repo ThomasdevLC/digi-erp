@@ -10,9 +10,10 @@ import { useCustomer } from '@/hooks/useCustomers'
 import { useOrder, useOrderHistory } from '@/hooks/useOrders'
 import { checkAccess } from '@/lib/access'
 import { formatAddress, formatDate, formatEuros, formatNumber } from '@/lib/format'
-import { ORDER_STATUSES } from '@/schemas/order.schema'
 import type { Order } from '@/schemas/order.schema'
 import { Route as authenticatedRoute } from './authenticated'
+import { StatusBadge } from '@/components/StatusBadge'
+import { Table } from '@/components/Table'
 
 export const Route = createRoute({
     getParentRoute: () => authenticatedRoute,
@@ -60,7 +61,9 @@ function OrderDetail({ order }: { order: Order }) {
                 <>
                     <dl>
                         <dt>Statut</dt>
-                        <dd>{ORDER_STATUSES[order.status]}</dd>
+                        <dd>
+                            <StatusBadge status={order.status} />
+                        </dd>
                         <dt>Client</dt>
                         <dd>
                             <Link
@@ -112,7 +115,7 @@ function OrderDetail({ order }: { order: Order }) {
 }
 
 const OrderLines = ({ order }: { order: Order }) => (
-    <table>
+    <Table>
         <caption>Articles commandés</caption>
         <thead>
             <tr>
@@ -141,7 +144,7 @@ const OrderLines = ({ order }: { order: Order }) => (
                 <td>{formatEuros(order.totalValueCents)}</td>
             </tr>
         </tfoot>
-    </table>
+    </Table>
 )
 
 // The addresses of the customer are only needed to change the order

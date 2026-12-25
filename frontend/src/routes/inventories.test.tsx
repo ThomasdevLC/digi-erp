@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { useAuthStore } from '@/store/auth.store'
 import { useInventoryDraftStore } from '@/store/inventory-draft.store'
-import { mockApi, operator, renderApp } from '@/test/render-app'
+import { answerDialog, mockApi, operator, renderApp } from '@/test/render-app'
 
 const stock = (id: number, itemName: string, quantity: number) => ({
     id,
@@ -37,7 +37,6 @@ const posts = (requests: Request[]) => requests.filter(({ method }) => method ==
 
 beforeEach(() => {
     useInventoryDraftStore.getState().clear()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
 })
 
 describe('new inventory', () => {
@@ -63,8 +62,13 @@ describe('new inventory', () => {
         expect(screen.queryByLabelText('Quantité comptée de Plateau')).not.toBeInTheDocument()
         expect(posts(requests)).toHaveLength(0)
         await userEvent.click(screen.getByRole('button', { name: 'Enregistrer l’inventaire' }))
+        await answerDialog('Revenir')
+        expect(posts(requests)).toHaveLength(0)
+        await userEvent.click(screen.getByRole('button', { name: 'Enregistrer l’inventaire' }))
+        await answerDialog('Continuer')
 
         await waitFor(() => expect(router.state.location.pathname).toBe('/inventaires/7'))
+        expect(posts(requests)).toHaveLength(1)
         expect(await posts(requests)[0].json()).toEqual({
             comment: '',
             lines: [
@@ -103,6 +107,7 @@ describe('new inventory', () => {
         await userEvent.type(await screen.findByLabelText('Quantité comptée de Tasse'), '9')
         await userEvent.type(screen.getByLabelText('Quantité comptée de Plateau'), '5')
         await userEvent.click(screen.getByRole('button', { name: 'Enregistrer l’inventaire' }))
+        await answerDialog('Continuer')
 
         expect(await screen.findByRole('alert')).toHaveTextContent('Le stock a changé entre-temps')
         expect(await screen.findByText(/Le stock est passé de 12 à 10/)).toBeVisible()
@@ -115,6 +120,7 @@ describe('new inventory', () => {
         )
         expect(screen.queryByRole('alert')).not.toBeInTheDocument()
         await userEvent.click(screen.getByRole('button', { name: 'Enregistrer l’inventaire' }))
+        await answerDialog('Continuer')
 
         await screen.findByRole('heading', { name: 'Inventaire 7' })
         expect(await posts(requests)[1].json()).toMatchObject({
@@ -138,6 +144,22 @@ describe('new inventory', () => {
         }
     })
 
+    it('erases the typing only after a confirmation', async () => {
+        mockApi({ ...profile, 'GET /stocks': page([stock(1, 'Tasse', 12)]) })
+        renderApp('/inventaires/nouveau')
+        const input = await screen.findByLabelText('Quantité comptée de Tasse')
+        await userEvent.type(input, '9')
+        const button = screen.getByRole('button', { name: 'Effacer la saisie' })
+
+        await userEvent.click(button)
+        await answerDialog('Revenir')
+        expect(input).toHaveValue('9')
+
+        await userEvent.click(button)
+        await answerDialog('Continuer')
+        await waitFor(() => expect(input).toHaveValue(''))
+    })
+
     it('keeps the typing when the session ends, for its owner only', async () => {
         let user = stockOperator
         mockApi({
@@ -148,6 +170,7 @@ describe('new inventory', () => {
         const router = renderApp('/inventaires/nouveau')
         await userEvent.type(await screen.findByLabelText('Quantité comptée de Tasse'), '9')
         await userEvent.click(screen.getByRole('button', { name: 'Enregistrer l’inventaire' }))
+        await answerDialog('Continuer')
         expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeVisible()
 
         useAuthStore.getState().openSession('jwt2')

@@ -4,6 +4,7 @@ import { createRoute, Link } from '@tanstack/react-router'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { Field } from '@/components/Field'
 import { InventoryCountRow } from '@/components/InventoryCountRow'
+import { useConfirm } from '@/hooks/useConfirm'
 import { useCreateInventory } from '@/hooks/useInventories'
 import { useAllStocks } from '@/hooks/useStocks'
 import { checkAccess } from '@/lib/access'
@@ -12,6 +13,7 @@ import { MAX_COMMENT_LENGTH, parseQuantity } from '@/schemas/stock.schema'
 import type { Stock } from '@/schemas/stock.schema'
 import { useInventoryDraft, useInventoryDraftStore } from '@/store/inventory-draft.store'
 import { Route as authenticatedRoute } from './authenticated'
+import { Table } from '@/components/Table'
 
 export const Route = createRoute({
     getParentRoute: () => authenticatedRoute,
@@ -47,6 +49,7 @@ function InventoryForm({ stocks }: { stocks: Stock[] }) {
     const { comment, counts } = useInventoryDraft(user.id)
     const { setComment, setCount, clear } = useInventoryDraftStore()
     const { mutate, reset, error, variables, isPending } = useCreateInventory()
+    const { confirm, dialog } = useConfirm()
     const [filter, setFilter] = useState('')
 
     const counted = stocks.filter(({ itemId }) => counts[itemId])
@@ -66,11 +69,11 @@ function InventoryForm({ stocks }: { stocks: Stock[] }) {
         )?.[1]
     }
 
-    const submit = (event: SubmitEvent) => {
+    const submit = async (event: SubmitEvent) => {
         event.preventDefault()
         if (isInvalid || counted.length === 0) return
-        const question = `Enregistrer l’inventaire de ${counted.length} article(s) ? Il ne sera plus modifiable.`
-        if (!window.confirm(question)) return
+        const message = `L’inventaire de ${counted.length} article(s) sera enregistré et ne sera plus modifiable.`
+        if (!(await confirm({ message }))) return
         mutate(
             {
                 comment,
@@ -90,8 +93,16 @@ function InventoryForm({ stocks }: { stocks: Stock[] }) {
         )
     }
 
+    const erase = async () => {
+        const message = 'Toutes les quantités saisies et le commentaire seront effacés.'
+        if (!(await confirm({ message, danger: true }))) return
+        clear()
+        reset()
+    }
+
     return (
-        <form onSubmit={submit} aria-label="Inventaire">
+        <form onSubmit={(event) => void submit(event)} aria-label="Inventaire">
+            {dialog}
             <Field
                 label="Commentaire (facultatif)"
                 maxLength={MAX_COMMENT_LENGTH}
@@ -106,7 +117,7 @@ function InventoryForm({ stocks }: { stocks: Stock[] }) {
                 // Enter must not save the inventory
                 onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
             />
-            <table>
+            <Table>
                 <caption>Quantités comptées</caption>
                 <thead>
                     <tr>
@@ -131,7 +142,7 @@ function InventoryForm({ stocks }: { stocks: Stock[] }) {
                         />
                     ))}
                 </tbody>
-            </table>
+            </Table>
             <p role="status">{counted.length} article(s) compté(s)</p>
             {error && <ErrorAlert error={error} />}
             <button type="submit" disabled={isPending || isInvalid || counted.length === 0}>
@@ -140,11 +151,7 @@ function InventoryForm({ stocks }: { stocks: Stock[] }) {
             <button
                 type="button"
                 disabled={isPending || (counted.length === 0 && !comment)}
-                onClick={() => {
-                    if (!window.confirm('Effacer toute la saisie ?')) return
-                    clear()
-                    reset()
-                }}
+                onClick={() => void erase()}
             >
                 Effacer la saisie
             </button>

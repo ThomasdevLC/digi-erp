@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import type { z } from 'zod'
 import { useDeleteReference, useReferences } from '@/hooks/useReference'
+import { useConfirm } from '@/hooks/useConfirm'
 import { formatNumber } from '@/lib/format'
 import { ErrorAlert } from './ErrorAlert'
 import { Pagination } from './Pagination'
 import { ReferenceForm } from './ReferenceForm'
 import type { FormField, FormValues } from './ReferenceForm'
 import { SearchField } from './SearchField'
+import { Table } from './Table'
 
 export interface Reference<T> {
     path: string
@@ -29,10 +31,16 @@ export function ReferenceSection<T extends { id: number }>(reference: Reference<
     const [edited, setEdited] = useState<T | 'new' | null>(null)
     const references = useReferences(path, schema, search)
     const deletion = useDeleteReference(path)
+    const { confirm, dialog } = useConfirm()
     const row = edited === 'new' || edited === null ? undefined : edited
 
-    const remove = (deleted: T) => {
-        if (!window.confirm(`Supprimer définitivement « ${nameOf(deleted)} » ?`)) return
+    const remove = async (deleted: T) => {
+        const confirmed = await confirm({
+            title: 'Êtes-vous sûr de vouloir supprimer cet élément ?',
+            message: `« ${nameOf(deleted)} » sera supprimé définitivement.`,
+            danger: true,
+        })
+        if (!confirmed) return
         deletion.mutate(deleted.id, {
             onSuccess: () => setEdited((current) => (current === deleted ? null : current)),
         })
@@ -40,8 +48,9 @@ export function ReferenceSection<T extends { id: number }>(reference: Reference<
 
     return (
         <section aria-labelledby="reference-title">
+            {dialog}
             <h2 id="reference-title">{title}</h2>
-            <button type="button" onClick={() => setEdited('new')}>
+            <button type="button" className="button-accent" onClick={() => setEdited('new')}>
                 {createLabel}
             </button>
             {edited && (
@@ -69,7 +78,7 @@ export function ReferenceSection<T extends { id: number }>(reference: Reference<
             )}
             {references.data?.content.length === 0 && <p role="status">Aucun résultat.</p>}
             {references.data && references.data.content.length > 0 && (
-                <table aria-busy={references.isFetching}>
+                <Table aria-busy={references.isFetching}>
                     <caption>{formatNumber(references.data.totalElements)} résultat(s)</caption>
                     <thead>
                         <tr>
@@ -97,9 +106,10 @@ export function ReferenceSection<T extends { id: number }>(reference: Reference<
                                     </button>
                                     <button
                                         type="button"
+                                        className="button-danger"
                                         aria-label={`Supprimer ${nameOf(current)}`}
                                         disabled={deletion.isPending}
-                                        onClick={() => remove(current)}
+                                        onClick={() => void remove(current)}
                                     >
                                         Supprimer
                                     </button>
@@ -107,7 +117,7 @@ export function ReferenceSection<T extends { id: number }>(reference: Reference<
                             </tr>
                         ))}
                     </tbody>
-                </table>
+                </Table>
             )}
             {references.data && (
                 <Pagination

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
-import { mockApi, operator, renderApp } from '@/test/render-app'
+import { expect, test } from 'vitest'
+import { answerDialog, mockApi, operator, renderApp } from '@/test/render-app'
 
 const town = {
     id: 7,
@@ -104,15 +104,21 @@ test('updates a customer, keeping the identifier of its addresses', async () => 
 })
 
 test('deletes a customer after a confirmation and goes back to the list', async () => {
-    mockApi({ ...replies, 'DELETE /clients/4': { status: 204 } })
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const requests = mockApi({ ...replies, 'DELETE /clients/4': { status: 204 } })
     const user = userEvent.setup()
     const router = renderApp('/clients/4')
 
-    await user.click(await screen.findByRole('button', { name: 'Supprimer' }))
+    const button = await screen.findByRole('button', { name: 'Supprimer' })
+    await user.click(button)
+    await answerDialog('Fermer')
+    expect(requests.some(({ method }) => method === 'DELETE')).toBe(false)
+
+    await user.click(button)
+    await answerDialog('Continuer')
 
     expect(await screen.findByRole('heading', { name: 'Clients' })).toBeVisible()
     expect(router.state.location.pathname).toBe('/clients')
+    expect(requests.filter(({ method }) => method === 'DELETE')).toHaveLength(1)
 })
 
 test('searches and sorts customers', async () => {

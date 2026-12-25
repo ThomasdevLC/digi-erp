@@ -1,23 +1,73 @@
 import { redirect } from '@tanstack/react-router'
+import type { IconName } from '@/components/Icon'
 import type { User } from '@/schemas/user.schema'
 
 export const ALL_ROLES = ['ADMIN', 'OP_COLIS', 'OP_STOCK']
 
-// The menu and the routes share these rules, the API stays the real protection.
-export const PAGES = [
-    { to: '/', label: 'Accueil', roles: null },
-    { to: '/utilisateurs', label: 'Utilisateurs', roles: ['ADMIN'] },
-    { to: '/clients', label: 'Clients', roles: ['ADMIN', 'OP_COLIS'] },
-    { to: '/commandes', label: 'Commandes', roles: ['ADMIN', 'OP_COLIS'] },
-    { to: '/stocks', label: 'Stocks', roles: ALL_ROLES },
-    { to: '/inventaires', label: 'Inventaires', roles: ['ADMIN', 'OP_STOCK'] },
-    { to: '/reapprovisionnement', label: 'Réapprovisionnement', roles: ['ADMIN', 'OP_STOCK'] },
-    { to: '/statistiques', label: 'Statistiques', roles: ['ADMIN', 'OP_COLIS'] },
-    { to: '/indicateurs', label: 'Indicateurs', roles: ['ADMIN'] },
-    { to: '/parametres-metier', label: 'Paramètres métier', roles: ['ADMIN'] },
-] as const satisfies readonly { to: string; label: string; roles: readonly string[] | null }[]
+interface Page {
+    to: string
+    label: string
+    icon: IconName
+    roles: readonly string[] | null
+}
 
-type PagePath = (typeof PAGES)[number]['to']
+const HOME = { to: '/', label: 'Tableau de bord', icon: 'dashboard', roles: null } as const
+
+// The menu and the routes share these rules, the API stays the real protection.
+export const MENU = [
+    {
+        label: 'Administration',
+        icon: 'administration',
+        pages: [
+            { to: '/utilisateurs', label: 'Utilisateurs', icon: 'user', roles: ['ADMIN'] },
+            {
+                to: '/parametres-metier',
+                label: 'Paramètres métier',
+                icon: 'settings',
+                roles: ['ADMIN'],
+            },
+            { to: '/indicateurs', label: 'Indicateurs', icon: 'indicators', roles: ['ADMIN'] },
+        ],
+    },
+    {
+        label: 'Gestion des colis',
+        icon: 'parcels',
+        pages: [
+            { to: '/clients', label: 'Clients', icon: 'users', roles: ['ADMIN', 'OP_COLIS'] },
+            { to: '/commandes', label: 'Commandes', icon: 'order', roles: ['ADMIN', 'OP_COLIS'] },
+            {
+                to: '/statistiques',
+                label: 'Statistiques',
+                icon: 'statistics',
+                roles: ['ADMIN', 'OP_COLIS'],
+            },
+        ],
+    },
+    {
+        label: 'Gestion des stocks',
+        icon: 'stocks',
+        pages: [
+            { to: '/stocks', label: 'Stocks', icon: 'stock', roles: ALL_ROLES },
+            {
+                to: '/inventaires',
+                label: 'Inventaires',
+                icon: 'inventory',
+                roles: ['ADMIN', 'OP_STOCK'],
+            },
+            {
+                to: '/reapprovisionnement',
+                label: 'Réapprovisionnement',
+                icon: 'replenishment',
+                roles: ['ADMIN', 'OP_STOCK'],
+            },
+        ],
+    },
+] as const satisfies readonly { label: string; icon: IconName; pages: readonly Page[] }[]
+
+export const PAGES = [HOME, ...MENU.flatMap(({ pages }) => [...pages])]
+
+export type MenuPage = (typeof PAGES)[number]
+type PagePath = MenuPage['to']
 
 export function canOpen(user: User, path: PagePath): boolean {
     const roles: readonly string[] | null = PAGES.find(({ to }) => to === path)?.roles ?? null

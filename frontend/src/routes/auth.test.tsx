@@ -1,11 +1,11 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { useAuthStore } from '@/store/auth.store'
 import { admin, mockApi, operator, renderApp } from '@/test/render-app'
 
 async function submitLogin() {
-    await userEvent.type(await screen.findByLabelText('Email'), 'john@example.com')
+    await userEvent.type(await screen.findByLabelText('Adresse de messagerie'), 'john@example.com')
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'Secret-1')
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }))
 }
@@ -21,7 +21,9 @@ describe('authentication', () => {
 
         await submitLogin()
 
-        expect(await screen.findByRole('heading', { name: 'Utilisateurs' })).toBeInTheDocument()
+        expect(
+            await screen.findByRole('heading', { name: 'Gestion des utilisateurs' }),
+        ).toBeInTheDocument()
         expect(router.state.location.pathname).toBe('/utilisateurs')
         expect(requests.at(-1)?.headers.get('Authorization')).toBe('Bearer new-jwt')
         expect(sessionStorage.getItem('digicheese-session')).toContain('new-jwt')
@@ -48,7 +50,7 @@ describe('authentication', () => {
 
         await submitLogin()
 
-        await screen.findByRole('heading', { name: 'Accueil Digicheese' })
+        await screen.findByRole('heading', { name: 'Tableau de bord' })
         expect(router.state.location.pathname).toBe('/')
     })
 
@@ -87,8 +89,40 @@ describe('authentication', () => {
 
     it('gives administrators the whole menu', async () => {
         mockApi({ 'GET /auth/me': { body: admin } })
-        renderApp('/')
+        renderApp('/acces-refuse')
 
-        await waitFor(() => expect(screen.getAllByRole('link')).toHaveLength(10))
+        const menu = within(await screen.findByRole('navigation', { name: 'Menu principal' }))
+        await waitFor(() => expect(menu.getAllByRole('link')).toHaveLength(10))
+    })
+
+    it('hides the headings without any page, shows the current page and the account', async () => {
+        const account = { ...operator, firstname: 'Mike', lastname: 'Blue', roles: ['OP_STOCK'] }
+        mockApi({
+            'GET /auth/me': { body: account },
+            'GET /inventaires': { body: { content: [], totalElements: 0, totalPages: 0 } },
+        })
+        renderApp('/inventaires')
+
+        const menu = within(await screen.findByRole('navigation', { name: 'Menu principal' }))
+        expect(await menu.findByText('Gestion des stocks')).toBeVisible()
+        expect(menu.queryByText('Administration')).not.toBeInTheDocument()
+        expect(menu.queryByText('Gestion des colis')).not.toBeInTheDocument()
+        expect(menu.getByRole('link', { current: 'page' })).toHaveTextContent('Inventaires')
+        expect(screen.getByText('Mike Blue')).toHaveTextContent('Opérateur stock')
+    })
+
+    it('keeps the names of the links in the reduced menu', async () => {
+        mockApi({ 'GET /auth/me': { body: operator } })
+        renderApp('/acces-refuse')
+
+        const toggle = await screen.findByRole('button', { name: 'Réduire le menu' })
+        expect(toggle).toHaveAttribute('aria-expanded', 'true')
+        await userEvent.click(toggle)
+
+        expect(screen.getByRole('button', { name: 'Ouvrir le menu' })).toHaveAttribute(
+            'aria-expanded',
+            'false',
+        )
+        expect(screen.getByRole('link', { name: 'Commandes' })).toBeInTheDocument()
     })
 })

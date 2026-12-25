@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
-import { admin, mockApi, operator, renderApp } from '@/test/render-app'
+import { expect, test } from 'vitest'
+import { admin, answerDialog, mockApi, operator, renderApp } from '@/test/render-app'
 
 const trace = { updatedBy: 'john@example.com', updatedAt: '2026-01-01T10:00:00Z' }
 const mug = {
@@ -92,17 +92,20 @@ test('deletes only after a confirmation, and shows a refusal', async () => {
         'GET /communes': pageOf(town),
         'DELETE /communes/3': { status: 409, body: { message: 'Commune utilisée' } },
     })
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
     const user = userEvent.setup()
     renderApp('/parametres-metier?section=communes')
     const button = await screen.findByRole('button', { name: 'Supprimer Bourg (01000)' })
 
     await user.click(button)
-    expect(confirm).toHaveBeenCalledOnce()
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/Bourg \(01000\)/)
+    await answerDialog('Revenir')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(requests.some(({ method }) => method === 'DELETE')).toBe(false)
 
     await user.click(button)
+    await answerDialog('Continuer')
     expect(await screen.findByRole('alert')).toHaveTextContent('Commune utilisée')
+    expect(requests.filter(({ method }) => method === 'DELETE')).toHaveLength(1)
 })
 
 test('changes the fill rate within its limits', async () => {

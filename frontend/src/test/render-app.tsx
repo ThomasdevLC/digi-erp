@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
-import { render } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { onTestFinished, vi } from 'vitest'
 import { createQueryClient } from '@/lib/query-client'
 import { createAppRouter, watchSession } from '@/router'
@@ -46,4 +47,9 @@ export function renderApp(path: string, { token = 'jwt' }: { token?: string | nu
         </QueryClientProvider>,
     )
     return router
+}
+
+export async function answerDialog(answer: 'Continuer' | 'Revenir' | 'Fermer') {
+    const dialog = within(await screen.findByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: answer }))
 }

@@ -10,6 +10,7 @@ import { formatNumber, formatVolume } from '@/lib/format'
 import { stockSearchSchema } from '@/schemas/stock.schema'
 import type { StockSort } from '@/schemas/stock.schema'
 import { Route as authenticatedRoute } from './authenticated'
+import { Table } from '@/components/Table'
 
 const COLUMNS: { label: string; sort?: StockSort }[] = [
     { label: 'Article', sort: 'NAME' },
@@ -67,7 +68,7 @@ function StocksPage() {
             )}
             {stocks.data?.content.length === 0 && <p role="status">Aucun article trouvé.</p>}
             {stocks.data && stocks.data.content.length > 0 && (
-                <table aria-busy={stocks.isFetching}>
+                <Table aria-busy={stocks.isFetching}>
                     <caption>
                         {formatNumber(stocks.data.totalElements)} article(s) trouvé(s)
                     </caption>
@@ -108,7 +109,7 @@ function StocksPage() {
                             </tr>
                         ))}
                     </tbody>
-                </table>
+                </Table>
             )}
             {stocks.data && (
                 <Pagination

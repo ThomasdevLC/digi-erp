@@ -1,9 +1,11 @@
 import { useId, useState } from 'react'
 import type { SubmitEvent } from 'react'
+import { useConfirm } from '@/hooks/useConfirm'
 import { useCalculatePackaging, useValidatePackaging } from '@/hooks/useOrders'
 import { formatEuros, formatNumber, formatVolume } from '@/lib/format'
 import type { Order, PackagingProposal } from '@/schemas/order.schema'
 import { ErrorAlert } from './ErrorAlert'
+import { Table } from './Table'
 
 export function OrderPackaging({ order }: { order: Order }) {
     const calculation = useCalculatePackaging(order.id)
@@ -64,18 +66,20 @@ function PackagingChoice({ orderId, proposal }: PackagingChoiceProps) {
     const id = useId()
     const { mutate, error, isPending } = useValidatePackaging(orderId)
     const { recommendedPackagingId, packagings, rejectedPackagings } = proposal
+    const { confirm, dialog } = useConfirm()
     const [chosenId, setChosenId] = useState(recommendedPackagingId)
 
-    const validate = (event: SubmitEvent) => {
+    const validate = async (event: SubmitEvent) => {
         event.preventDefault()
         const chosen = packagings.find(({ packagingId }) => packagingId === chosenId)
         if (!chosen) return
-        const question = `Valider l’emballage « ${chosen.name} » ? Le stock sera déduit et la commande ne sera plus modifiable.`
-        if (window.confirm(question)) mutate(chosen.packagingId)
+        const message = `L’emballage « ${chosen.name} » sera validé, le stock sera déduit et la commande ne sera plus modifiable.`
+        if (await confirm({ message })) mutate(chosen.packagingId)
     }
 
     return (
-        <form onSubmit={validate} aria-label="Choix de l’emballage">
+        <form onSubmit={(event) => void validate(event)} aria-label="Choix de l’emballage">
+            {dialog}
             <p>
                 Articles : {formatVolume(proposal.itemsVolumeMm3)} cm³,{' '}
                 {formatNumber(proposal.itemsWeightGrams)} g. Remplissage autorisé :{' '}
@@ -84,7 +88,7 @@ function PackagingChoice({ orderId, proposal }: PackagingChoiceProps) {
             {recommendedPackagingId === null && (
                 <p role="status">Aucune tranche de frais d’envoi ne couvre le poids du colis.</p>
             )}
-            <table>
+            <Table>
                 <caption>Emballages valides, du plus petit au plus grand</caption>
                 <thead>
                     <tr>
@@ -125,7 +129,7 @@ function PackagingChoice({ orderId, proposal }: PackagingChoiceProps) {
                         </tr>
                     ))}
                 </tbody>
-            </table>
+            </Table>
             {rejectedPackagings.length > 0 && (
                 <>
                     <h3>Emballages écartés</h3>

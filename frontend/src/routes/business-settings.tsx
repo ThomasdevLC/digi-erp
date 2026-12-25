@@ -36,7 +36,7 @@ function BusinessSettingsPage() {
     return (
         <>
             <h1>Paramètres métier</h1>
-            <nav aria-label="Référentiels">
+            <nav aria-label="Référentiels" className="tabs">
                 {sectionSchema.options.map((option) => (
                     <Link
                         key={option}

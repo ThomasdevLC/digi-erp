@@ -7,6 +7,7 @@ import { formatDuration, formatEuros, formatNumber } from '@/lib/format'
 import { periodSearchSchema, toPeriod } from '@/schemas/statistics.schema'
 import type { Period } from '@/schemas/statistics.schema'
 import { Route as authenticatedRoute } from './authenticated'
+import { Table } from '@/components/Table'
 
 export const Route = createRoute({
     getParentRoute: () => authenticatedRoute,
@@ -89,7 +90,7 @@ function Activity({ period }: { period: Period }) {
                         <dd>{formatEuros(activity.shippingCents)}</dd>
                     </dl>
                     {activity.topItems.length > 0 && (
-                        <table>
+                        <Table>
                             <caption>Articles les plus expédiés</caption>
                             <thead>
                                 <tr>
@@ -105,7 +106,7 @@ function Activity({ period }: { period: Period }) {
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
+                        </Table>
                     )}
                 </>
             )}

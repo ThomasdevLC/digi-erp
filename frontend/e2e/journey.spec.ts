@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { ADMIN, findEmail, logIn, menu, OP_COLIS, OP_STOCK } from './support'
+import { ADMIN, confirm, findEmail, logIn, menu, OP_COLIS, OP_STOCK } from './support'
 
 test('from the reference data to the indicators, through every role', async ({ page, request }) => {
     const id = Date.now()
     const item = `Pin’s ${id}`
     const packaging = `Pochette ${id}`
     const email = `client-${id}@example.com`
-    page.on('dialog', (dialog) => void dialog.accept())
     const logOut = () => page.getByRole('button', { name: 'Se déconnecter' }).click()
     const create = async (button: string, fields: Record<string, string>) => {
         await page.getByRole('button', { name: button }).click()
@@ -78,6 +77,7 @@ test('from the reference data to the indicators, through every role', async ({ p
         await page.getByRole('button', { name: 'Calculer le conditionnement' }).click()
         await expect(page.getByLabel(`${packaging} (recommandé)`)).toBeChecked()
         await page.getByRole('button', { name: 'Valider le conditionnement' }).click()
+        await confirm(page)
         await expect(page.getByText('70 g', { exact: true })).toBeVisible()
 
         const downloading = page.waitForEvent('download')
@@ -86,6 +86,7 @@ test('from the reference data to the indicators, through every role', async ({ p
 
         await page.getByLabel('Numéro de suivi').fill('RECETTE-1')
         await page.getByRole('button', { name: 'Expédier la commande' }).click()
+        await confirm(page)
         await page.getByRole('button', { name: 'Aperçu de l’avis d’expédition' }).click()
         await expect(page.getByRole('figure')).toContainText('Numéro de suivi : RECETTE-1')
         await page.getByRole('button', { name: `Envoyer à ${email}` }).click()

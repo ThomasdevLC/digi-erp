@@ -1,11 +1,23 @@
 import { useState } from 'react'
 import { createRoute } from '@tanstack/react-router'
+import { Avatar } from '@/components/Avatar'
 import { ErrorAlert } from '@/components/ErrorAlert'
+import { Icon } from '@/components/Icon'
+import { Pagination } from '@/components/Pagination'
+import { RoleBadges } from '@/components/RoleBadges'
+import { SearchField } from '@/components/SearchField'
+import { StatCard } from '@/components/StatCard'
+import { Table } from '@/components/Table'
 import { UserForm } from '@/components/UserForm'
 import { useUpdateUser, useUsers } from '@/hooks/useUsers'
 import { checkAccess } from '@/lib/access'
+import { formatNumber } from '@/lib/format'
+import { fullName } from '@/schemas/user.schema'
 import type { User } from '@/schemas/user.schema'
 import { Route as authenticatedRoute } from './authenticated'
+import styles from './users.module.css'
+
+const PAGE_SIZE = 10
 
 export const Route = createRoute({
     getParentRoute: () => authenticatedRoute,
@@ -16,33 +28,96 @@ export const Route = createRoute({
 
 function UsersPage() {
     const users = useUsers()
-    const updateUser = useUpdateUser()
     const [edited, setEdited] = useState<User | 'new' | null>(null)
 
     return (
         <>
-            <h1>Utilisateurs</h1>
-            <button type="button" onClick={() => setEdited('new')}>
-                Créer un utilisateur
-            </button>
+            <div className="page-header">
+                <div>
+                    <h1>Gestion des utilisateurs</h1>
+                    <p>Gérez les comptes et les rôles de votre équipe</p>
+                </div>
+                <button type="button" className="button-accent" onClick={() => setEdited('new')}>
+                    Créer un utilisateur
+                </button>
+            </div>
+            {users.data && <UserCards users={users.data} />}
             {edited && (
-                <UserForm
-                    key={edited === 'new' ? 'new' : edited.id}
-                    user={edited === 'new' ? undefined : edited}
-                    onClose={() => setEdited(null)}
-                />
+                <div className={`panel ${styles.form}`}>
+                    <UserForm
+                        key={edited === 'new' ? 'new' : edited.id}
+                        user={edited === 'new' ? undefined : edited}
+                        onClose={() => setEdited(null)}
+                    />
+                </div>
             )}
-            {updateUser.error && <ErrorAlert error={updateUser.error} />}
             {users.isPending && <p role="status">Chargement…</p>}
             {users.isError && (
                 <ErrorAlert error={users.error} onRetry={() => void users.refetch()} />
             )}
-            {users.data && (
-                <table>
-                    <caption>Comptes utilisateurs</caption>
+            {users.data && <UserList users={users.data} onEdit={setEdited} />}
+        </>
+    )
+}
+
+// An account with several roles counts in each of them
+function UserCards({ users }: { users: User[] }) {
+    const total = (role: string) =>
+        formatNumber(users.filter(({ roles }) => roles.includes(role)).length)
+    const active = users.filter((user) => user.active).length
+
+    return (
+        <div className="card-grid">
+            <StatCard
+                icon="users"
+                label="Total utilisateurs"
+                value={formatNumber(users.length)}
+                hint={`dont ${formatNumber(active)} actif(s)`}
+            />
+            <StatCard icon="admin" label="Administrateurs" value={total('ADMIN')} hint="Au total" />
+            <StatCard
+                icon="user"
+                label="Opérateurs colis"
+                value={total('OP_COLIS')}
+                hint="Au total"
+            />
+            <StatCard
+                icon="user"
+                label="Opérateurs stock"
+                value={total('OP_STOCK')}
+                hint="Au total"
+            />
+        </div>
+    )
+}
+
+function UserList({ users, onEdit }: { users: User[]; onEdit: (user: User) => void }) {
+    const updateUser = useUpdateUser()
+    const [search, setSearch] = useState({ text: '', page: 1 })
+
+    const found = users.filter((user) =>
+        `${fullName(user)} ${user.email}`.toLowerCase().includes(search.text.toLowerCase()),
+    )
+    const totalPages = Math.ceil(found.length / PAGE_SIZE)
+    // The list may have become shorter
+    const page = Math.min(search.page, Math.max(totalPages, 1))
+
+    return (
+        <>
+            <SearchField
+                label="Rechercher un utilisateur"
+                value={search.text}
+                onSearch={(text) => setSearch({ text, page: 1 })}
+            />
+            {updateUser.error && <ErrorAlert error={updateUser.error} />}
+            {found.length === 0 ? (
+                <p role="status">Aucun utilisateur trouvé.</p>
+            ) : (
+                <Table>
+                    <caption>{formatNumber(found.length)} utilisateur(s) trouvé(s)</caption>
                     <thead>
                         <tr>
-                            <th scope="col">Nom</th>
+                            <th scope="col">Utilisateur</th>
                             <th scope="col">Email</th>
                             <th scope="col">Rôles</th>
                             <th scope="col">Statut</th>
@@ -50,24 +125,29 @@ function UsersPage() {
                         </tr>
                     </thead>
                     <tbody>
-                        {users.data.map((user) => (
+                        {found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((user) => (
                             <tr key={user.id}>
-                                <td>
-                                    {user.firstname} {user.lastname}
+                                <td className={styles.name}>
+                                    <Avatar name={fullName(user)} />
+                                    {fullName(user)}
                                 </td>
-                                <td>{user.email}</td>
-                                <td>{user.roles.join(', ')}</td>
-                                <td>{user.active ? 'Actif' : 'Désactivé'}</td>
+                                <td className={styles.email}>{user.email}</td>
                                 <td>
+                                    <RoleBadges roles={user.roles} />
+                                </td>
+                                <td>{user.active ? 'Actif' : 'Désactivé'}</td>
+                                <td className={styles.actions}>
                                     <button
                                         type="button"
                                         aria-label={`Modifier ${user.email}`}
-                                        onClick={() => setEdited(user)}
+                                        title="Modifier"
+                                        onClick={() => onEdit(user)}
                                     >
-                                        Modifier
+                                        <Icon name="edit" size={18} />
                                     </button>
                                     <button
                                         type="button"
+                                        className={user.active ? 'button-danger' : undefined}
                                         aria-label={`${user.active ? 'Désactiver' : 'Réactiver'} ${user.email}`}
                                         disabled={updateUser.isPending}
                                         onClick={() =>
@@ -83,8 +163,13 @@ function UsersPage() {
                             </tr>
                         ))}
                     </tbody>
-                </table>
+                </Table>
             )}
+            <Pagination
+                page={page}
+                totalPages={totalPages}
+                onChange={(newPage) => setSearch({ ...search, page: newPage })}
+            />
         </>
     )
 }

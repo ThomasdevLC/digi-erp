@@ -21,17 +21,44 @@ describe('users page', () => {
 
         const anna = await screen.findByRole('row', { name: /anna@example.com/ })
         expect(within(anna).getByText('Désactivé')).toBeInTheDocument()
-        expect(within(anna).getByText('OP_COLIS')).toBeInTheDocument()
+        expect(within(anna).getByText('Opérateur colis')).toBeInTheDocument()
         expect(
             within(screen.getByRole('row', { name: /john@example.com/ })).getByText('Actif'),
         ).toBeInTheDocument()
+    })
+
+    it('counts the accounts by role, then searches and paginates them', async () => {
+        const others = Array.from({ length: 10 }, (_, index) => ({
+            ...operator,
+            id: index + 10,
+            firstname: `Zoé${index}`,
+            email: `zoe${index}@example.com`,
+            roles: ['OP_COLIS', 'OP_STOCK'],
+        }))
+        mockApi({ ...api, 'GET /utilisateurs': { body: [admin, ...others] } })
+        renderApp('/utilisateurs')
+
+        const card = async (name: string) => within(await screen.findByRole('region', { name }))
+        expect((await card('Total utilisateurs')).getByText('11')).toBeVisible()
+        expect((await card('Administrateurs')).getByText('1')).toBeVisible()
+        expect((await card('Opérateurs colis')).getByText('10')).toBeVisible()
+        expect((await card('Opérateurs stock')).getByText('10')).toBeVisible()
+
+        expect(screen.queryByText('zoe9@example.com')).not.toBeInTheDocument()
+        await userEvent.click(screen.getByRole('button', { name: 'Page suivante' }))
+        expect(screen.getByText('zoe9@example.com')).toBeVisible()
+
+        await userEvent.type(screen.getByLabelText('Rechercher un utilisateur'), 'JOHN@')
+        expect(await screen.findByText('1 utilisateur(s) trouvé(s)')).toBeVisible()
+        expect(screen.getByText('john@example.com')).toBeVisible()
+        expect(screen.queryByRole('button', { name: 'Page suivante' })).not.toBeInTheDocument()
     })
 
     it('checks the form before sending it', async () => {
         const requests = mockApi(api)
         renderApp('/utilisateurs')
         await userEvent.click(await screen.findByRole('button', { name: 'Créer un utilisateur' }))
-        await screen.findByLabelText('OP_COLIS')
+        await screen.findByLabelText('Opérateur colis')
 
         await userEvent.type(screen.getByLabelText('Mot de passe'), `Aa1-${'é'.repeat(35)}`)
         await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
@@ -54,7 +81,7 @@ describe('users page', () => {
         })
         renderApp('/utilisateurs')
         await userEvent.click(await screen.findByRole('button', { name: 'Créer un utilisateur' }))
-        await userEvent.click(await screen.findByLabelText('OP_COLIS'))
+        await userEvent.click(await screen.findByLabelText('Opérateur colis'))
         await userEvent.type(screen.getByLabelText('Prénom'), 'New')
         await userEvent.type(screen.getByLabelText('Nom'), 'User')
         await userEvent.type(screen.getByLabelText('Email'), 'new@example.com')
@@ -82,7 +109,7 @@ describe('users page', () => {
         await userEvent.click(
             await screen.findByRole('button', { name: 'Modifier anna@example.com' }),
         )
-        await userEvent.click(await screen.findByLabelText('ADMIN'))
+        await userEvent.click(await screen.findByLabelText('Administrateur'))
 
         await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
 

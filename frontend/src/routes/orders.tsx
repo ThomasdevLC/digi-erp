@@ -38,7 +38,9 @@ function OrdersPage() {
     return (
         <>
             <h1>Commandes</h1>
-            <Link to="/commandes/nouvelle">Créer une commande</Link>
+            <Link to="/commandes/nouvelle" className="button button-accent">
+                Créer une commande
+            </Link>
             <SearchField
                 label="Rechercher par numéro ou nom du client"
                 value={search.search ?? ''}

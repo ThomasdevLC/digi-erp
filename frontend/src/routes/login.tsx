@@ -9,6 +9,7 @@ import { loginSchema } from '@/schemas/auth.schema'
 import type { LoginInput } from '@/schemas/auth.schema'
 import { useAuthStore } from '@/store/auth.store'
 import { Route as rootRoute } from './__root'
+import styles from './login.module.css'
 
 // Only addresses of this application, never another site
 const INTERNAL_ADDRESS = /^\/(?![/\\])/
@@ -40,31 +41,34 @@ function LoginPage() {
         login.mutate(input, { onSuccess: () => router.history.push(target) })
 
     return (
-        <main>
-            <h1>Connexion</h1>
-            {sessionExpired && !login.error && (
-                <p role="status">Votre session est terminée, reconnectez-vous.</p>
-            )}
-            <form onSubmit={handleSubmit(onSubmit)} noValidate>
-                <Field
-                    label="Email"
-                    type="email"
-                    autoComplete="username"
-                    error={errors.email?.message}
-                    {...register('email')}
-                />
-                <Field
-                    label="Mot de passe"
-                    type="password"
-                    autoComplete="current-password"
-                    error={errors.password?.message}
-                    {...register('password')}
-                />
-                {login.error && <ErrorAlert error={login.error} />}
-                <button type="submit" disabled={login.isPending}>
-                    {login.isPending ? 'Connexion…' : 'Se connecter'}
-                </button>
-            </form>
+        <main className={styles.page}>
+            <div className={styles.card}>
+                <img src="/logo.png" alt="Digicheese" width="112" height="112" />
+                <h1>Connexion</h1>
+                {sessionExpired && !login.error && (
+                    <p role="status">Votre session est terminée, reconnectez-vous.</p>
+                )}
+                <form onSubmit={handleSubmit(onSubmit)} noValidate>
+                    <Field
+                        label="Adresse de messagerie"
+                        type="email"
+                        autoComplete="username"
+                        error={errors.email?.message}
+                        {...register('email')}
+                    />
+                    <Field
+                        label="Mot de passe"
+                        type="password"
+                        autoComplete="current-password"
+                        error={errors.password?.message}
+                        {...register('password')}
+                    />
+                    {login.error && <ErrorAlert error={login.error} />}
+                    <button type="submit" disabled={login.isPending}>
+                        {login.isPending ? 'Connexion…' : 'Se connecter'}
+                    </button>
+                </form>
+            </div>
         </main>
     )
 }

@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useCreateUser, useRoles, useUpdateUser } from '@/hooks/useUsers'
 import { ApiError } from '@/lib/http-client'
-import { createUserSchema, updateUserSchema } from '@/schemas/user.schema'
+import { createUserSchema, roleName, updateUserSchema } from '@/schemas/user.schema'
 import type { User, UserFormInput } from '@/schemas/user.schema'
 import { ErrorAlert } from './ErrorAlert'
 import { Field } from './Field'
@@ -73,7 +73,7 @@ export function UserForm({ user, onClose }: UserFormProps) {
                 {roles.data?.map(({ id, roleLabel }) => (
                     <label key={id}>
                         <input type="checkbox" value={roleLabel} {...register('roles')} />
-                        {roleLabel}
+                        {roleName(roleLabel)}
                     </label>
                 ))}
                 {messageOf('roles') && (
