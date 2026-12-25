@@ -120,7 +120,7 @@ class OrderPackagingIntegrationTest {
         jdbcTemplate.execute(
                 "TRUNCATE inventory_lines, order_lines, orders, addresses, customers, stocks, items, towns, packagings,"
                         + " shipping_fees, history_entries");
-        jdbcTemplate.update("UPDATE settings SET value = 85");
+        jdbcTemplate.update("UPDATE settings SET value = 85 WHERE code = 'PACKAGING_FILL_RATE'");
     }
 
     @Test
@@ -159,7 +159,7 @@ class OrderPackagingIntegrationTest {
         medium.setWeightGrams(1);
         packagingRepository.save(medium);
         jdbcTemplate.update("UPDATE shipping_fees SET price_cents = 1");
-        jdbcTemplate.update("UPDATE settings SET value = 10");
+        jdbcTemplate.update("UPDATE settings SET value = 10 WHERE code = 'PACKAGING_FILL_RATE'");
         jdbcTemplate.update("UPDATE items SET weight_grams = 1, length_mm = 1");
 
         assertThat(orderService.getById(id).parcel())
@@ -203,7 +203,7 @@ class OrderPackagingIntegrationTest {
     @Test
     void explainsWhyNoPackagingIsValid() throws Exception {
         int id = createOrder(line(mug, 5));
-        jdbcTemplate.update("UPDATE settings SET value = 2");
+        jdbcTemplate.update("UPDATE settings SET value = 2 WHERE code = 'PACKAGING_FILL_RATE'");
         expectNoPackaging(id, "le volume des articles dépasse les 2 % de remplissage autorisés");
         jdbcTemplate.update("UPDATE items SET length_mm = 601");
         expectNoPackaging(id, "article trop grand pour tous les emballages (Tasse)");
