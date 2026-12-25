@@ -4,13 +4,7 @@
   border: 1px solid var(--color-primary);
   border-radius: var(--radius);
   background-color: var(--color-background);
-  color: inherit;
-  font-size: 0.875rem;
   text-align: center;
-}
-
-.dialog::backdrop {
-  background-color: rgb(46 58 69 / 50%);
 }
 
 .dialog h2 {

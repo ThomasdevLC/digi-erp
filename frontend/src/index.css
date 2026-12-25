@@ -135,14 +135,16 @@
     cursor: not-allowed;
   }
 
-  /* The main action of a page or a dialog, as .button-accent */
-  button[type='submit'] {
+  /* The main action of a page or a dialog */
+  button[type='submit'],
+  .button-accent {
     border-color: var(--color-secondary-strong);
     background-color: var(--color-secondary-strong);
     color: white;
   }
 
-  button[type='submit']:hover:not(:disabled) {
+  button[type='submit']:hover:not(:disabled),
+  .button-accent:hover:not(:disabled) {
     background-color: color-mix(in srgb, var(--color-secondary-strong) 85%, black);
   }
 
@@ -201,7 +203,6 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.875rem;
   }
 
   caption {
@@ -273,6 +274,14 @@
     font-weight: 600;
   }
 
+  dialog {
+    color: inherit;
+  }
+
+  dialog::backdrop {
+    background-color: rgb(46 58 69 / 50%);
+  }
+
   pre {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -299,7 +308,9 @@
 }
 
 @layer components {
-  .visually-hidden {
+  /* In a toolbar, the placeholder shows the same text as the label */
+  .visually-hidden,
+  .toolbar .field label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -361,20 +372,8 @@
     margin-bottom: 1.25rem;
   }
 
-  .button-accent {
-    border-color: var(--color-secondary-strong);
-    background-color: var(--color-secondary-strong);
-    color: white;
-  }
-
-  .button-accent:hover:not(:disabled) {
-    background-color: color-mix(in srgb, var(--color-secondary-strong) 85%, black);
-  }
-
   .button-small {
     min-height: 33px;
-    padding: 0.25rem 1rem;
-    border-radius: 9px;
     font-size: 0.8125rem;
     text-transform: uppercase;
   }
@@ -391,16 +390,6 @@
   .toolbar .field {
     flex: 1 1 14rem;
     margin: 0;
-  }
-
-  /* The placeholder shows the same text */
-  .toolbar .field label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   .toolbar .field:has(select) {
@@ -440,7 +429,11 @@
 
   .note {
     color: var(--color-muted);
-    font-size: 0.875rem;
+  }
+
+  .person {
+    font-weight: 600;
+    white-space: nowrap;
   }
 
   .button-danger {
@@ -499,7 +492,6 @@
     padding: 0.25rem 0.75rem;
     border-radius: 8px;
     font-size: 0.8125rem;
-    font-weight: 600;
   }
 
   .page-header {
@@ -637,7 +629,6 @@
     align-items: center;
     gap: 1rem;
     margin: 1rem 0;
-    font-size: 0.875rem;
   }
 
   .pagination button {

@@ -54,7 +54,7 @@ export function RecentOrders() {
                                             {order.id}
                                         </Link>
                                     </td>
-                                    <td className={styles.person}>
+                                    <td className="person">
                                         <Avatar name={customer} />
                                         {customer}
                                     </td>

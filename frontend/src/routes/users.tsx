@@ -125,7 +125,7 @@ function UserList({ users, onEdit }: UserListProps) {
                     <tbody>
                         {list.rows.map((user) => (
                             <tr key={user.id}>
-                                <td className={styles.name}>
+                                <td className="person">
                                     <Avatar name={fullName(user)} />
                                     {fullName(user)}
                                 </td>
