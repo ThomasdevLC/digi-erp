@@ -1,5 +1,6 @@
 package com.digicheese.digi_v2.services;
 
+import static com.digicheese.digi_v2.TestData.withId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -42,7 +43,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class OrderServiceTest {
@@ -213,10 +213,5 @@ class OrderServiceTest {
             lines.add(new OrderLineInputDTO(itemsAndQuantities[i], itemsAndQuantities[i + 1]));
         }
         return lines;
-    }
-
-    private static <T> T withId(T entity, int id) {
-        ReflectionTestUtils.setField(entity, "id", id);
-        return entity;
     }
 }

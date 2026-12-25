@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/roles")
+@PreAuthorize("hasRole('ADMIN')")
 public class RoleController implements RoleControllerSwaggerDoc {
 
     private final IRoleService roleService;
@@ -41,7 +42,6 @@ public class RoleController implements RoleControllerSwaggerDoc {
      */
     @Override
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
     public List<RoleDTO> getRoles() {
         return roleService.getAllRoles();
     }
@@ -54,7 +54,6 @@ public class RoleController implements RoleControllerSwaggerDoc {
      */
     @Override
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public RoleDTO getRoleById(@PathVariable Integer id) {
         return roleService.getById(id);
     }
@@ -67,7 +66,6 @@ public class RoleController implements RoleControllerSwaggerDoc {
      */
     @Override
     @GetMapping("/par-libelle")
-    @PreAuthorize("hasRole('ADMIN')")
     public RoleDTO getRoleByLabel(@RequestParam String roleLabel) {
         return roleService.getByRoleLabel(roleLabel);
     }
@@ -81,7 +79,6 @@ public class RoleController implements RoleControllerSwaggerDoc {
     @Override
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ADMIN')")
     public RoleDTO createRole(@Valid @RequestBody RoleCreateDTO dto) {
         return roleService.createRole(dto);
     }
@@ -95,7 +92,6 @@ public class RoleController implements RoleControllerSwaggerDoc {
      */
     @Override
     @PatchMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public RoleDTO updateRole(@PathVariable Integer id, @Valid @RequestBody RoleUpdateDTO dto) {
         return roleService.updateRole(id, dto);
     }
@@ -108,7 +104,6 @@ public class RoleController implements RoleControllerSwaggerDoc {
      */
     @Override
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteRole(@PathVariable Integer id) {
         roleService.deleteRole(id);
         return ResponseEntity.noContent().build();

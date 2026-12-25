@@ -6,6 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
+import com.digicheese.digi_v2.ApiTest;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
@@ -14,7 +15,6 @@ import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -22,7 +22,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 // The rights of every address of the API. An address missing here fails the test: its rights have to be decided.
 @IntegrationTest
 @Transactional
-class ApiRightsIntegrationTest {
+class ApiRightsIntegrationTest extends ApiTest {
 
     private static final List<String> ROLES = List.of("ADMIN", "OP_COLIS", "OP_STOCK");
     private static final List<String> ADMIN = List.of("ADMIN");
@@ -133,9 +133,6 @@ class ApiRightsIntegrationTest {
     private static final List<String> AUTHENTICATION = List.of("POST /auth/login", "POST /auth/logout", "GET /auth/me");
 
     @Autowired
-    private MockMvc mockMvc;
-
-    @Autowired
     private RequestMappingHandlerMapping requestMappingHandlerMapping;
 
     @Test
@@ -177,7 +174,7 @@ class ApiRightsIntegrationTest {
                 .replace("{id}", "-1")
                 .replace("{type}", "confirmation")
                 .replace("{code}", "INCONNU");
-        return mockMvc.perform(request(HttpMethod.valueOf(endpoint.method()), address + endpoint.query())
+        return perform(request(HttpMethod.valueOf(endpoint.method()), address + endpoint.query())
                         .with(user)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(endpoint.body()))

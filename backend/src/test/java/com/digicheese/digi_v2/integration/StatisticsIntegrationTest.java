@@ -1,11 +1,11 @@
 package com.digicheese.digi_v2.integration;
 
 import static org.hamcrest.Matchers.contains;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.digicheese.digi_v2.ApiTest;
 import com.digicheese.digi_v2.models.Item;
 import com.digicheese.digi_v2.models.Stock;
 import com.digicheese.digi_v2.repositories.ItemRepository;
@@ -16,21 +16,16 @@ import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 @IntegrationTest
 @Transactional
 @WithMockUser(roles = "ADMIN")
-class StatisticsIntegrationTest {
-
-    @Autowired
-    private MockMvc mockMvc;
+class StatisticsIntegrationTest extends ApiTest {
 
     @Autowired
     private ItemRepository itemRepository;
@@ -52,7 +47,7 @@ class StatisticsIntegrationTest {
                 .andExpect(jsonPath("$.shippedValueCents").value(0))
                 .andExpect(jsonPath("$.shippingCents").value(0))
                 .andExpect(jsonPath("$.topItems.length()").value(0));
-        mockMvc.perform(get("/indicateurs/etat-actuel"))
+        perform(get("/indicateurs/etat-actuel"))
                 .andExpect(jsonPath("$.pendingOrders").value(0))
                 .andExpect(jsonPath("$.ongoingOrders").value(0))
                 .andExpect(jsonPath("$.outOfStockItems.length()").value(0));
@@ -83,7 +78,7 @@ class StatisticsIntegrationTest {
                 .andExpect(jsonPath("$.topItems[0].itemName").value("Tasse"))
                 .andExpect(jsonPath("$.topItems[0].quantity").value(5))
                 .andExpect(jsonPath("$.topItems[1].quantity").value(1));
-        mockMvc.perform(get("/indicateurs/etat-actuel"))
+        perform(get("/indicateurs/etat-actuel"))
                 .andExpect(jsonPath("$.pendingOrders").value(1))
                 .andExpect(jsonPath("$.ongoingOrders").value(0))
                 .andExpect(jsonPath("$.outOfStockItems[0]").value("Tasse"))
@@ -119,7 +114,7 @@ class StatisticsIntegrationTest {
                 + " packaging_id = (SELECT packaging_id FROM orders WHERE id = " + first + ")"
                 + " WHERE shipping_cents = 990");
 
-        mockMvc.perform(get("/statistiques/colis?start=2025-11-15&end=2026-03-31"))
+        perform(get("/statistiques/colis?start=2025-11-15&end=2026-03-31"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.months[*].month")
                         .value(contains("2025-11", "2025-12", "2026-01", "2026-02", "2026-03")))
@@ -130,11 +125,11 @@ class StatisticsIntegrationTest {
                 .andExpect(jsonPath("$.packagings[0].parcels").value(2))
                 .andExpect(jsonPath("$.totalWeightGrams").value(701))
                 .andExpect(jsonPath("$.shippingCents").value(1780));
-        mockMvc.perform(get("/statistiques/colis?start=2024-02-01&end=2024-02-29"))
+        perform(get("/statistiques/colis?start=2024-02-01&end=2024-02-29"))
                 .andExpect(jsonPath("$.months.length()").value(1))
                 .andExpect(jsonPath("$.packagings.length()").value(0))
                 .andExpect(jsonPath("$.totalWeightGrams").value(0));
-        mockMvc.perform(get("/statistiques/colis?start=2026-02-01&end=2026-01-01"))
+        perform(get("/statistiques/colis?start=2026-02-01&end=2026-01-01"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.end").isNotEmpty());
     }
@@ -192,26 +187,15 @@ class StatisticsIntegrationTest {
 
     @Test
     void requiresBothDatesAndAcceptsExactlyFiveYears() throws Exception {
-        mockMvc.perform(get("/indicateurs/activite"))
+        perform(get("/indicateurs/activite"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.start").value("La date de début est obligatoire"))
                 .andExpect(jsonPath("$.fieldErrors.end").value("La date de fin est obligatoire"));
         activity("2021-01-01", "2025-12-31").andExpect(status().isOk());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"OP_COLIS", "OP_STOCK"})
-    void isRestrictedToAdministrators(String role) throws Exception {
-        mockMvc.perform(get("/indicateurs/activite?start=2026-01-01&end=2026-01-31")
-                        .with(user("someone").roles(role)))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(get("/indicateurs/etat-actuel").with(user("someone").roles(role)))
-                .andExpect(status().isForbidden());
-    }
-
     private ResultActions activity(String start, String end) throws Exception {
-        return mockMvc.perform(
-                get("/indicateurs/activite").param("start", start).param("end", end));
+        return perform(get("/indicateurs/activite").param("start", start).param("end", end));
     }
 
     private int createItem(String name, int quantity) {

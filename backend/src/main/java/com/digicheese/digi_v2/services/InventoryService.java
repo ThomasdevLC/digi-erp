@@ -71,8 +71,7 @@ public class InventoryService implements IInventoryService {
         Set<Integer> itemIds =
                 input.lines().stream().map(InventoryLineInputDTO::itemId).collect(Collectors.toSet());
         // Same locks, in the same order, as the validation of a packaging
-        Map<Integer, Stock> stocks = stockRepository.findLockedByItemIdIn(itemIds).stream()
-                .collect(Collectors.toMap(stock -> stock.getItem().getId(), Function.identity()));
+        Map<Integer, Stock> stocks = StockService.byItemId(stockRepository.findLockedByItemIdIn(itemIds));
         checkItems(input.lines(), stocks);
         checkExpectedQuantities(input.lines(), stocks);
 

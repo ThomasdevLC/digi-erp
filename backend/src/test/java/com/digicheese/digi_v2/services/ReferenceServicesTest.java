@@ -1,5 +1,6 @@
 package com.digicheese.digi_v2.services;
 
+import static com.digicheese.digi_v2.TestData.withId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -38,7 +39,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class ReferenceServicesTest {
@@ -147,8 +147,7 @@ class ReferenceServicesTest {
 
     @Test
     void refusesToDeleteAPackagingUsedByAnOrder() {
-        Packaging box = new Packaging("Carton", 1, 1, 1, 1);
-        ReflectionTestUtils.setField(box, "id", 4);
+        Packaging box = withId(new Packaging("Carton", 1, 1, 1, 1), 4);
         when(packagingRepository.findById(4)).thenReturn(Optional.of(box));
         when(orderRepository.existsByPackagingId(4)).thenReturn(true);
 
@@ -173,8 +172,7 @@ class ReferenceServicesTest {
 
     @Test
     void refusesToDeleteATownUsedByAnAddress() {
-        Town town = new Town("Nantes", "44000");
-        ReflectionTestUtils.setField(town, "id", 7);
+        Town town = withId(new Town("Nantes", "44000"), 7);
         when(townRepository.findById(7)).thenReturn(Optional.of(town));
         when(addressRepository.existsByTownId(7)).thenReturn(true);
 
@@ -216,8 +214,7 @@ class ReferenceServicesTest {
     }
 
     private static Item item(int id) {
-        Item item = new Item("Tasse", 320, 110, 90, 95, 40, 1290);
-        ReflectionTestUtils.setField(item, "id", id);
+        Item item = withId(new Item("Tasse", 320, 110, 90, 95, 40, 1290), id);
         return item;
     }
 }

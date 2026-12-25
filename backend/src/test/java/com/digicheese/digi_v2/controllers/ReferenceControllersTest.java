@@ -4,9 +4,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -20,14 +17,11 @@ import com.digicheese.digi_v2.services.ITownService;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.ResultActions;
 
 @WebMvcTest({
     ItemController.class,
@@ -103,30 +97,13 @@ class ReferenceControllersTest extends ControllerTest {
     @Test
     void neitherCreatesNorDeletesSettings() throws Exception {
         send(HttpMethod.POST, "/parametres", "{\"value\": 1}").andExpect(status().isMethodNotAllowed());
-        send(HttpMethod.DELETE, "/parametres/PACKAGING_FILL_RATE", "").andExpect(status().isMethodNotAllowed());
+        send(HttpMethod.DELETE, "/parametres/PACKAGING_FILL_RATE").andExpect(status().isMethodNotAllowed());
         verifyNoInteractions(settingService);
     }
 
     @ParameterizedTest
-    @CsvSource({
-        "/articles, OP_COLIS, 200",
-        "/articles, OP_STOCK, 200",
-        "/emballages, OP_COLIS, 200",
-        "/emballages, OP_STOCK, 403",
-        "/communes, OP_COLIS, 200",
-        "/communes, OP_STOCK, 403",
-        "/frais-envoi, OP_COLIS, 200",
-        "/frais-envoi, OP_STOCK, 403",
-        "/parametres, OP_COLIS, 403",
-        "/parametres, OP_STOCK, 403"
-    })
-    void restrictsReadingsByRole(String path, String role, int expectedStatus) throws Exception {
-        mockMvc().perform(get(path).with(user("user").roles(role))).andExpect(status().is(expectedStatus));
-    }
-
-    @ParameterizedTest
     @ValueSource(strings = {"/articles", "/emballages", "/communes", "/frais-envoi"})
-    void onlyAdministratorsWrite(String path) throws Exception {
+    void answersWithTheRightCodeForEachKindOfData(String path) throws Exception {
         String body = switch (path) {
             case "/articles" -> ITEM;
             case "/emballages" -> """
@@ -135,26 +112,8 @@ class ReferenceControllersTest extends ControllerTest {
             case "/communes" -> "{\"name\": \"A\", \"postalCode\": \"01000\"}";
             default -> "{\"label\": \"A\", \"maxWeightGrams\": 1, \"priceCents\": 0}";
         };
-        for (String role : new String[] {"OP_COLIS", "OP_STOCK"}) {
-            for (HttpMethod method : new HttpMethod[] {HttpMethod.POST, HttpMethod.PUT, HttpMethod.DELETE}) {
-                String target = method == HttpMethod.POST ? path : path + "/1";
-                mockMvc()
-                        .perform(request(method, target)
-                                .with(user("user").roles(role))
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(body))
-                        .andExpect(status().isForbidden());
-            }
-        }
         send(HttpMethod.POST, path, body).andExpect(status().isCreated());
         send(HttpMethod.PUT, path + "/1", body).andExpect(status().isOk());
-        send(HttpMethod.DELETE, path + "/1", "").andExpect(status().isNoContent());
-    }
-
-    private ResultActions send(HttpMethod method, String path, String body) throws Exception {
-        return mockMvc()
-                .perform(request(method, path)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body));
+        send(HttpMethod.DELETE, path + "/1").andExpect(status().isNoContent());
     }
 }

@@ -121,10 +121,6 @@ public class User implements UserDetails {
         return roles;
     }
 
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
     public void setLastname(String lastname) {
         this.lastname = lastname;
     }

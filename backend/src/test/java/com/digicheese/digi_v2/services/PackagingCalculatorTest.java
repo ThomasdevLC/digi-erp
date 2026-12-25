@@ -1,5 +1,6 @@
 package com.digicheese.digi_v2.services;
 
+import static com.digicheese.digi_v2.TestData.withId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.digicheese.digi_v2.models.Item;
@@ -10,7 +11,6 @@ import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 class PackagingCalculatorTest {
 
@@ -122,8 +122,6 @@ class PackagingCalculatorTest {
     }
 
     private static Packaging box(int id, int length, int width, int height, int weight) {
-        Packaging packaging = new Packaging("Carton " + id, length, width, height, weight);
-        ReflectionTestUtils.setField(packaging, "id", id);
-        return packaging;
+        return withId(new Packaging("Carton " + id, length, width, height, weight), id);
     }
 }

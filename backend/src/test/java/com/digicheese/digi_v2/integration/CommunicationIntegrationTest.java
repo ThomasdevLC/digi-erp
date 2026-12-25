@@ -1,29 +1,18 @@
 package com.digicheese.digi_v2.integration;
 
+import static com.digicheese.digi_v2.TestData.firstPageOf;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.digicheese.digi_v2.dtos.AddressInputDTO;
-import com.digicheese.digi_v2.dtos.CustomerDTO;
-import com.digicheese.digi_v2.dtos.CustomerInputDTO;
 import com.digicheese.digi_v2.dtos.HistoryEntryDTO;
-import com.digicheese.digi_v2.dtos.OrderCreateDTO;
-import com.digicheese.digi_v2.dtos.OrderLineInputDTO;
 import com.digicheese.digi_v2.dtos.PackagingChoiceDTO;
 import com.digicheese.digi_v2.dtos.ShipmentDTO;
 import com.digicheese.digi_v2.models.Item;
 import com.digicheese.digi_v2.models.Packaging;
 import com.digicheese.digi_v2.models.ShippingFee;
-import com.digicheese.digi_v2.models.Stock;
-import com.digicheese.digi_v2.models.Town;
-import com.digicheese.digi_v2.repositories.ItemRepository;
 import com.digicheese.digi_v2.repositories.PackagingRepository;
 import com.digicheese.digi_v2.repositories.ShippingFeeRepository;
-import com.digicheese.digi_v2.repositories.StockRepository;
-import com.digicheese.digi_v2.repositories.TownRepository;
-import com.digicheese.digi_v2.services.ICustomerService;
 import com.digicheese.digi_v2.services.IOrderPackagingService;
 import com.digicheese.digi_v2.services.IOrderService;
 import com.jayway.jsonpath.JsonPath;
@@ -33,31 +22,23 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.openpdf.text.pdf.PdfReader;
-import org.openpdf.text.pdf.parser.PdfTextExtractor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.containers.GenericContainer;
 
 // Emails are read back from a temporary Mailpit, the same test mailbox as in development
-@IntegrationTest
 @WithMockUser(username = "anna@example.com", roles = "ADMIN")
-class CommunicationIntegrationTest {
+class CommunicationIntegrationTest extends CommittedDataTest {
 
     private static final int SMTP_PORT = 1025;
     private static final int API_PORT = 8025;
@@ -65,28 +46,13 @@ class CommunicationIntegrationTest {
             new GenericContainer<>("axllent/mailpit:v1.35.1").withExposedPorts(SMTP_PORT, API_PORT);
 
     @Autowired
-    private MockMvc mockMvc;
-
-    @Autowired
     private JavaMailSenderImpl mailSender;
-
-    @Autowired
-    private TownRepository townRepository;
-
-    @Autowired
-    private ItemRepository itemRepository;
-
-    @Autowired
-    private StockRepository stockRepository;
 
     @Autowired
     private PackagingRepository packagingRepository;
 
     @Autowired
     private ShippingFeeRepository shippingFeeRepository;
-
-    @Autowired
-    private ICustomerService customerService;
 
     @Autowired
     private IOrderService orderService;
@@ -114,14 +80,6 @@ class CommunicationIntegrationTest {
         box = packagingRepository.save(new Packaging("Carton", 500, 500, 500, 100));
         shippingFeeRepository.save(new ShippingFee("10 kg", 10_000, 790));
         mailpit("DELETE", "/messages");
-    }
-
-    @AfterEach
-    void deleteData() {
-        jdbcTemplate.execute(
-                "TRUNCATE inventory_lines, order_lines, orders, addresses, customers, stocks, items, towns,"
-                        + " packagings, shipping_fees, history_entries");
-        jdbcTemplate.update("UPDATE settings SET value = 10 WHERE code = 'STOCK_ALERT_THRESHOLD'");
     }
 
     @Test
@@ -261,7 +219,7 @@ class CommunicationIntegrationTest {
         createItem("Planche", 10);
 
         send(HttpMethod.GET, "/reapprovisionnement").andExpect(status().isOk());
-        String body = JsonPath.read(content(HttpMethod.GET, "/reapprovisionnement"), "$.body");
+        String body = JsonPath.read(read("/reapprovisionnement"), "$.body");
         assertThat(body)
                 .containsSubsequence(
                         "Articles en rupture :\n- Livre", "sous le seuil d'alerte de 10 :\n- Sac : 9 en stock")
@@ -269,7 +227,7 @@ class CommunicationIntegrationTest {
         send(HttpMethod.PUT, "/parametres/STOCK_ALERT_THRESHOLD", "{\"value\": 11}")
                 .andExpect(status().isOk());
 
-        String file = content(HttpMethod.GET, "/reapprovisionnement/message.txt");
+        String file = read("/reapprovisionnement/message.txt");
         assertThat(file).contains("- Planche : 10 en stock\r\n").doesNotContain("Tasse");
         send(HttpMethod.POST, "/reapprovisionnement/envoi", "{\"recipient\": \"fournisseur@example.com\"}")
                 .andExpect(status().isOk())
@@ -298,27 +256,11 @@ class CommunicationIntegrationTest {
     }
 
     private Item createItem(String name, int quantity) {
-        Item item = itemRepository.save(new Item(name, 100, 50, 50, 50, 40, 100));
-        stockRepository.save(new Stock(item, quantity));
-        return item;
+        return createStock(new Item(name, 100, 50, 50, 50, 40, 100), quantity).getItem();
     }
 
     private int createOrder(String firstname, String email) {
-        Town town = townRepository.save(new Town("Nantes", "44000"));
-        CustomerDTO customer = customerService.create(new CustomerInputDTO(
-                null,
-                "Durand",
-                firstname,
-                email,
-                null,
-                List.of(new AddressInputDTO(null, "12 bis", "rue A", null, null, null, town.getId()))));
-        return orderService
-                .create(new OrderCreateDTO(
-                        customer.id(),
-                        customer.addresses().getFirst().id(),
-                        "Fragile",
-                        List.of(new OrderLineInputDTO(mug.getId(), 2))))
-                .id();
+        return createOrder(createCustomer("Durand", firstname, email), "Fragile", line(mug, 2));
     }
 
     private List<String> history(int orderId) {
@@ -328,41 +270,23 @@ class CommunicationIntegrationTest {
     }
 
     private String preview(int orderId, String type) throws Exception {
-        return JsonPath.read(content(HttpMethod.GET, path(orderId, type)), "$.body");
+        return JsonPath.read(read(path(orderId, type)), "$.body");
     }
 
     private static String path(int orderId, String type) {
         return "/commandes/" + orderId + "/communications/" + type;
     }
 
-    private String content(HttpMethod method, String url) throws Exception {
-        return send(method, url)
-                .andExpect(status().isOk())
-                .andReturn()
-                .getResponse()
-                .getContentAsString(StandardCharsets.UTF_8);
+    private String read(String url) throws Exception {
+        return content(send(HttpMethod.GET, url).andExpect(status().isOk()));
     }
 
     private String readPdf(String url) throws Exception {
-        PdfReader reader = new PdfReader(send(HttpMethod.GET, url)
+        return firstPageOf(send(HttpMethod.GET, url)
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
                 .getContentAsByteArray());
-        try {
-            return new PdfTextExtractor(reader).getTextFromPage(1);
-        } finally {
-            reader.close();
-        }
-    }
-
-    private ResultActions send(HttpMethod method, String url) throws Exception {
-        return send(method, url, "");
-    }
-
-    private ResultActions send(HttpMethod method, String url, String body) throws Exception {
-        return mockMvc.perform(
-                request(method, url).contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private static int sentEmails() throws IOException, InterruptedException {

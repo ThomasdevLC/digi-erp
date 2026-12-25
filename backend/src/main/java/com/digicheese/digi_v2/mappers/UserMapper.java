@@ -19,8 +19,8 @@ public class UserMapper {
 
     public static User toEntity(UserCreateDTO dto) {
         User user = new User();
-        user.setFirstname(dto.getFirstname());
-        user.setLastname(dto.getLastname());
+        user.setFirstname(dto.getFirstname().trim());
+        user.setLastname(dto.getLastname().trim());
         user.setEmail(dto.getEmail());
         return user;
     }

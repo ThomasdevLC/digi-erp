@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.digicheese.digi_v2.ApiTest;
 import com.digicheese.digi_v2.models.Item;
 import com.digicheese.digi_v2.models.Stock;
 import com.digicheese.digi_v2.repositories.ItemRepository;
@@ -12,20 +13,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 @IntegrationTest
 @Transactional
 @WithMockUser(roles = "OP_STOCK")
-class StockIntegrationTest {
-
-    @Autowired
-    private MockMvc mockMvc;
+class StockIntegrationTest extends ApiTest {
 
     @Autowired
     private ItemRepository itemRepository;
@@ -40,18 +35,9 @@ class StockIntegrationTest {
         create(new Item("Planche 100% bois", 900, 350, 220, 20, 120, 1000), 5);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"ADMIN", "OP_COLIS", "OP_STOCK"})
-    void isReadableByEveryRole(String role) throws Exception {
-        mockMvc.perform(get("/stocks")
-                        .with(SecurityMockMvcRequestPostProcessors.user("user").roles(role)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(3));
-    }
-
     @Test
     void returnsTheStoredQuantitiesAndTheComputedVolume() throws Exception {
-        mockMvc.perform(get("/stocks").param("name", "TASSE"))
+        perform(get("/stocks").param("name", "TASSE"))
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.content[0].itemName").value("Grande tasse"))
                 .andExpect(jsonPath("$.content[0].quantity").value(0))
@@ -63,14 +49,14 @@ class StockIntegrationTest {
 
     @Test
     void treatsWildcardsAsPlainText() throws Exception {
-        mockMvc.perform(get("/stocks").param("name", "%"))
+        perform(get("/stocks").param("name", "%"))
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].itemName").value("Planche 100% bois"));
     }
 
     @Test
     void sortsAndPaginates() throws Exception {
-        mockMvc.perform(get("/stocks")
+        perform(get("/stocks")
                         .param("sort", "QUANTITY")
                         .param("direction", "DESC")
                         .param("size", "2")
@@ -82,9 +68,9 @@ class StockIntegrationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"page, -1", "size, 0", "size, 101", "sort, password", "page, abc"})
+    @CsvSource({"page, -1", "page, 2147483647", "size, 0", "size, 101", "sort, password", "page, abc"})
     void refusesInvalidParameters(String parameter, String value) throws Exception {
-        mockMvc.perform(get("/stocks").param(parameter, value))
+        perform(get("/stocks").param(parameter, value))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors." + parameter).isNotEmpty());
     }

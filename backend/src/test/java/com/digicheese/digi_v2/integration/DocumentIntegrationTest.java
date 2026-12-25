@@ -1,5 +1,6 @@
 package com.digicheese.digi_v2.integration;
 
+import static com.digicheese.digi_v2.TestData.firstPageOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -7,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.digicheese.digi_v2.ApiTest;
 import com.digicheese.digi_v2.dtos.InventoryInputDTO;
 import com.digicheese.digi_v2.dtos.InventoryLineInputDTO;
 import com.digicheese.digi_v2.models.Item;
@@ -19,20 +21,15 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.openpdf.text.pdf.PdfReader;
-import org.openpdf.text.pdf.parser.PdfTextExtractor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 @IntegrationTest
 @Transactional
 @WithMockUser(username = "mike@example.com", roles = "OP_STOCK")
-class DocumentIntegrationTest {
-
-    @Autowired
-    private MockMvc mockMvc;
+class DocumentIntegrationTest extends ApiTest {
 
     @Autowired
     private ItemRepository itemRepository;
@@ -88,7 +85,7 @@ class DocumentIntegrationTest {
         create("Tasse; à fromage", 12);
         create("=1+1", 3);
 
-        byte[] content = mockMvc.perform(get("/documents/etat-des-stocks.csv"))
+        byte[] content = perform(get("/documents/etat-des-stocks.csv"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "text/csv;charset=UTF-8"))
                 .andExpect(header().string(
@@ -109,7 +106,7 @@ class DocumentIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"etat-des-stocks.pdf", "etat-des-stocks.csv", "feuille-de-comptage.pdf"})
     void refusesToCreateAnEmptyDocument(String document) throws Exception {
-        mockMvc.perform(get("/documents/" + document).accept("application/pdf", "text/csv", "*/*"))
+        perform(get("/documents/" + document).accept("application/pdf", "text/csv", "*/*"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.message")
                         .value("Aucun article n'est enregistré, le document ne peut pas être créé"));
@@ -117,7 +114,7 @@ class DocumentIntegrationTest {
 
     @Test
     void answersNotFoundForAnUnknownInventory() throws Exception {
-        mockMvc.perform(get("/documents/inventaires/-1"))
+        perform(get("/documents/inventaires/-1").accept(MediaType.APPLICATION_PDF))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Aucun inventaire avec le numéro -1"));
     }
@@ -129,7 +126,7 @@ class DocumentIntegrationTest {
     }
 
     private String readPdf(String url, String filename) throws Exception {
-        byte[] content = mockMvc.perform(get(url))
+        byte[] content = perform(get(url))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "application/pdf"))
                 .andExpect(header().string(
@@ -138,11 +135,6 @@ class DocumentIntegrationTest {
                 .andReturn()
                 .getResponse()
                 .getContentAsByteArray();
-        PdfReader reader = new PdfReader(content);
-        try {
-            return new PdfTextExtractor(reader).getTextFromPage(1);
-        } finally {
-            reader.close();
-        }
+        return firstPageOf(content);
     }
 }

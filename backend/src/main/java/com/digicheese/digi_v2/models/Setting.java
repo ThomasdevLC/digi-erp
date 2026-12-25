@@ -4,18 +4,11 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "settings")
 public class Setting extends AuditedEntity {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, unique = true, length = 50)
@@ -29,11 +22,6 @@ public class Setting extends AuditedEntity {
     public Setting(SettingCode code, int value) {
         this.code = code;
         this.value = value;
-    }
-
-    @Override
-    public Integer getId() {
-        return id;
     }
 
     public SettingCode getCode() {

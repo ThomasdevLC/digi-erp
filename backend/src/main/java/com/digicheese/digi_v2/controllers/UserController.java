@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/utilisateurs")
+@PreAuthorize("hasRole('ADMIN')")
 public class UserController implements UserControllerSwaggerDoc {
 
     private final IUserService userService;
@@ -41,7 +42,6 @@ public class UserController implements UserControllerSwaggerDoc {
      */
     @Override
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
     public List<UserDTO> getUsers() {
         return userService.getAllUsers();
     }
@@ -54,7 +54,6 @@ public class UserController implements UserControllerSwaggerDoc {
      */
     @Override
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public UserDTO getById(@PathVariable Integer id) {
         return userService.getById(id);
     }
@@ -67,7 +66,6 @@ public class UserController implements UserControllerSwaggerDoc {
      */
     @Override
     @GetMapping("/par-email")
-    @PreAuthorize("hasRole('ADMIN')")
     public UserDTO getByEmail(@RequestParam String email) {
         return userService.getByEmail(email);
     }
@@ -81,7 +79,6 @@ public class UserController implements UserControllerSwaggerDoc {
     @Override
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ADMIN')")
     public UserDTO createUser(@Valid @RequestBody UserCreateDTO dto) {
         return userService.createUser(dto);
     }
@@ -95,7 +92,6 @@ public class UserController implements UserControllerSwaggerDoc {
      */
     @Override
     @PatchMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public UserDTO updateUser(@PathVariable Integer id, @Valid @RequestBody UserUpdateDTO dto) {
         return userService.updateUser(id, dto);
     }
@@ -108,7 +104,6 @@ public class UserController implements UserControllerSwaggerDoc {
      */
     @Override
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteUser(@PathVariable Integer id) {
         userService.deleteUser(id);
         return ResponseEntity.noContent().build();

@@ -29,7 +29,7 @@ public record CustomerInputDTO(
         String phone,
 
         @NotEmpty(message = "Au moins une adresse est obligatoire")
-        List<@NotNull @Valid AddressInputDTO> addresses) {
+        List<@NotNull(message = "L'adresse est obligatoire") @Valid AddressInputDTO> addresses) {
 
     public CustomerInputDTO {
         lastname = lastname == null ? null : lastname.trim();

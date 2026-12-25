@@ -2,18 +2,11 @@ package com.digicheese.digi_v2.models;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "shipping_fees")
 public class ShippingFee extends AuditedEntity {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
 
     @Column(nullable = false, length = 100)
     private String label;
@@ -30,11 +23,6 @@ public class ShippingFee extends AuditedEntity {
         this.label = label;
         this.maxWeightGrams = maxWeightGrams;
         this.priceCents = priceCents;
-    }
-
-    @Override
-    public Integer getId() {
-        return id;
     }
 
     public String getLabel() {

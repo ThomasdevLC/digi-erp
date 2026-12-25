@@ -56,14 +56,6 @@ public class HistoryEntry {
         return id;
     }
 
-    public HistoryType getEntityType() {
-        return entityType;
-    }
-
-    public Integer getEntityId() {
-        return entityId;
-    }
-
     public HistoryAction getAction() {
         return action;
     }

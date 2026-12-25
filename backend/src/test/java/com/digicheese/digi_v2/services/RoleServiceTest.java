@@ -1,6 +1,5 @@
 package com.digicheese.digi_v2.services;
 
-import static com.digicheese.digi_v2.TestDtos.fromJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -13,12 +12,10 @@ import com.digicheese.digi_v2.dtos.RoleUpdateDTO;
 import com.digicheese.digi_v2.exceptions.BusinessConflictException;
 import com.digicheese.digi_v2.exceptions.DuplicateResourceException;
 import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
-import com.digicheese.digi_v2.exceptions.SystemRoleException;
 import com.digicheese.digi_v2.models.Role;
 import com.digicheese.digi_v2.models.SystemRole;
 import com.digicheese.digi_v2.models.User;
 import com.digicheese.digi_v2.repositories.RoleRepository;
-import com.digicheese.digi_v2.repositories.UserRepository;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -40,9 +37,6 @@ class RoleServiceTest {
     @Mock
     private IHistoryService historyService;
 
-    @Mock
-    private UserRepository userRepository;
-
     @InjectMocks
     private RoleService roleService;
 
@@ -51,8 +45,8 @@ class RoleServiceTest {
     void refusesToRenameASystemRole(SystemRole systemRole) {
         existingRole(1, systemRole.name());
 
-        assertThatThrownBy(() -> roleService.updateRole(1, renameTo("AUTRE")))
-                .isInstanceOf(SystemRoleException.class)
+        assertThatThrownBy(() -> roleService.updateRole(1, new RoleUpdateDTO("AUTRE")))
+                .isInstanceOf(BusinessConflictException.class)
                 .hasMessage("Le rôle " + systemRole + " est un rôle système, il ne peut pas être renommé");
         verify(roleRepository, never()).save(any());
     }
@@ -63,7 +57,7 @@ class RoleServiceTest {
         existingRole(1, systemRole.name());
 
         assertThatThrownBy(() -> roleService.deleteRole(1))
-                .isInstanceOf(SystemRoleException.class)
+                .isInstanceOf(BusinessConflictException.class)
                 .hasMessage("Le rôle " + systemRole + " est un rôle système, il ne peut pas être supprimé");
         verify(roleRepository, never()).delete(any());
     }
@@ -71,9 +65,8 @@ class RoleServiceTest {
     @Test
     void renamesAnotherRole() {
         Role role = existingRole(4, "AUDITEUR");
-        when(roleRepository.save(role)).thenReturn(role);
 
-        assertThat(roleService.updateRole(4, renameTo(" CONTROLEUR ")).getRoleLabel())
+        assertThat(roleService.updateRole(4, new RoleUpdateDTO(" CONTROLEUR ")).roleLabel())
                 .isEqualTo("CONTROLEUR");
     }
 
@@ -82,7 +75,7 @@ class RoleServiceTest {
         existingRole(4, "AUDITEUR");
         when(roleRepository.findByRoleLabel("ADMIN")).thenReturn(Optional.of(new Role(1, "ADMIN")));
 
-        assertThatThrownBy(() -> roleService.updateRole(4, renameTo("ADMIN")))
+        assertThatThrownBy(() -> roleService.updateRole(4, new RoleUpdateDTO("ADMIN")))
                 .isInstanceOf(DuplicateResourceException.class)
                 .hasMessage("Le rôle ADMIN existe déjà");
     }
@@ -92,7 +85,7 @@ class RoleServiceTest {
         Role role = existingRole(4, "AUDITEUR");
         User user = new User(1, "Red", "John", "hash", "john@example.com");
         user.setRoles(new HashSet<>(Set.of(role, new Role(2, "OP_COLIS"))));
-        role.setUsers(Set.of(user));
+        role.getUsers().add(user);
 
         roleService.deleteRole(4);
 
@@ -105,7 +98,7 @@ class RoleServiceTest {
         Role role = existingRole(4, "AUDITEUR");
         User user = new User(1, "Red", "John", "hash", "john@example.com");
         user.setRoles(Set.of(role));
-        role.setUsers(Set.of(user));
+        role.getUsers().add(user);
 
         assertThatThrownBy(() -> roleService.deleteRole(4)).isInstanceOf(BusinessConflictException.class);
         verify(roleRepository, never()).delete(any());
@@ -115,9 +108,7 @@ class RoleServiceTest {
     void createsARole() {
         when(roleRepository.save(any(Role.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertThat(roleService
-                        .createRole(fromJson(RoleCreateDTO.class, "{\"roleLabel\": \" AUDITEUR \"}"))
-                        .getRoleLabel())
+        assertThat(roleService.createRole(new RoleCreateDTO(" AUDITEUR ")).roleLabel())
                 .isEqualTo("AUDITEUR");
     }
 
@@ -125,7 +116,7 @@ class RoleServiceTest {
     void refusesToCreateARoleTwice() {
         when(roleRepository.existsByRoleLabel("ADMIN")).thenReturn(true);
 
-        assertThatThrownBy(() -> roleService.createRole(fromJson(RoleCreateDTO.class, "{\"roleLabel\": \"ADMIN\"}")))
+        assertThatThrownBy(() -> roleService.createRole(new RoleCreateDTO("ADMIN")))
                 .isInstanceOf(DuplicateResourceException.class)
                 .hasMessage("Le rôle ADMIN existe déjà");
     }
@@ -136,8 +127,8 @@ class RoleServiceTest {
         when(roleRepository.findByRoleLabel("ADMIN")).thenReturn(Optional.of(role));
         when(roleRepository.findAll()).thenReturn(List.of(role));
 
-        assertThat(roleService.getById(1).getRoleLabel()).isEqualTo("ADMIN");
-        assertThat(roleService.getByRoleLabel(" ADMIN ").getId()).isEqualTo(1);
+        assertThat(roleService.getById(1).roleLabel()).isEqualTo("ADMIN");
+        assertThat(roleService.getByRoleLabel(" ADMIN ").id()).isEqualTo(1);
         assertThat(roleService.getAllRoles()).hasSize(1);
     }
 
@@ -155,9 +146,5 @@ class RoleServiceTest {
         Role role = new Role(id, label);
         when(roleRepository.findById(id)).thenReturn(Optional.of(role));
         return role;
-    }
-
-    private RoleUpdateDTO renameTo(String label) {
-        return fromJson(RoleUpdateDTO.class, "{\"roleLabel\": \"" + label + "\"}");
     }
 }

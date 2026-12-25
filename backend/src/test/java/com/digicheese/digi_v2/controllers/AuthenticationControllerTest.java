@@ -11,7 +11,7 @@ import com.digicheese.digi_v2.dtos.LoginResponseDTO;
 import com.digicheese.digi_v2.services.IAuthenticationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.http.MediaType;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -27,10 +27,7 @@ class AuthenticationControllerTest extends ControllerTest {
     void returnsATokenAtLogin() throws Exception {
         when(authenticationService.login(any())).thenReturn(new LoginResponseDTO("token", 3600));
 
-        mockMvc()
-                .perform(post("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(CREDENTIALS))
+        send(HttpMethod.POST, "/auth/login", CREDENTIALS)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("token"))
                 .andExpect(jsonPath("$.expiresIn").value(3600));
@@ -40,19 +37,14 @@ class AuthenticationControllerTest extends ControllerTest {
     void returns401ForWrongCredentials() throws Exception {
         when(authenticationService.login(any())).thenThrow(new BadCredentialsException("wrong"));
 
-        mockMvc()
-                .perform(post("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(CREDENTIALS))
+        send(HttpMethod.POST, "/auth/login", CREDENTIALS)
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Identifiants invalides"));
     }
 
     @Test
     void logsOutWithTheTokenOfTheRequest() throws Exception {
-        mockMvc()
-                .perform(post("/auth/logout").header("Authorization", "Bearer token"))
-                .andExpect(status().isNoContent());
+        perform(post("/auth/logout").header("Authorization", "Bearer token")).andExpect(status().isNoContent());
 
         verify(authenticationService).logout("Bearer token");
     }

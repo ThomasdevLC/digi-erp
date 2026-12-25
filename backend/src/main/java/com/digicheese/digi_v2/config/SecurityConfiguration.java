@@ -23,22 +23,19 @@ public class SecurityConfiguration {
 
     private final AuthenticationProvider authenticationProvider;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
-    private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
-    private final RestAccessDeniedHandler restAccessDeniedHandler;
+    private final SecurityErrorHandler securityErrorHandler;
     private final List<String> allowedOrigins;
     private final boolean apiDocsEnabled;
 
     public SecurityConfiguration(
             AuthenticationProvider authenticationProvider,
             JwtAuthenticationFilter jwtAuthenticationFilter,
-            JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
-            RestAccessDeniedHandler restAccessDeniedHandler,
+            SecurityErrorHandler securityErrorHandler,
             @Value("${security.cors.allowed-origins}") List<String> allowedOrigins,
             @Value("${springdoc.api-docs.enabled}") boolean apiDocsEnabled) {
         this.authenticationProvider = authenticationProvider;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
-        this.jwtAuthenticationEntryPoint = jwtAuthenticationEntryPoint;
-        this.restAccessDeniedHandler = restAccessDeniedHandler;
+        this.securityErrorHandler = securityErrorHandler;
         this.allowedOrigins = allowedOrigins;
         this.apiDocsEnabled = apiDocsEnabled;
     }
@@ -58,8 +55,8 @@ public class SecurityConfiguration {
                 })
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exception -> exception
-                        .authenticationEntryPoint(jwtAuthenticationEntryPoint)
-                        .accessDeniedHandler(restAccessDeniedHandler))
+                        .authenticationEntryPoint(securityErrorHandler)
+                        .accessDeniedHandler(securityErrorHandler))
                 .authenticationProvider(authenticationProvider)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

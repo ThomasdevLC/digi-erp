@@ -11,7 +11,6 @@ import com.digicheese.digi_v2.repositories.OrderRepository;
 import com.digicheese.digi_v2.repositories.PackagingRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -23,7 +22,13 @@ public class PackagingService extends AbstractReferenceService<Packaging, Packag
 
     public PackagingService(
             PackagingRepository packagingRepository, OrderRepository orderRepository, IHistoryService historyService) {
-        super(packagingRepository, historyService, HistoryType.PACKAGING);
+        super(
+                packagingRepository,
+                historyService,
+                HistoryType.PACKAGING,
+                "name",
+                Packaging::new,
+                PackagingMapper::toDTO);
         this.packagingRepository = packagingRepository;
         this.orderRepository = orderRepository;
     }
@@ -31,16 +36,6 @@ public class PackagingService extends AbstractReferenceService<Packaging, Packag
     @Override
     protected Page<Packaging> find(String search, Pageable pageable) {
         return packagingRepository.findByNameContainingIgnoreCase(search, pageable);
-    }
-
-    @Override
-    protected Sort defaultSort() {
-        return Sort.by("name");
-    }
-
-    @Override
-    protected Packaging newEntity() {
-        return new Packaging();
     }
 
     @Override
@@ -59,11 +54,6 @@ public class PackagingService extends AbstractReferenceService<Packaging, Packag
                 .set("largeur", packaging.getWidthMm(), input.widthMm(), packaging::setWidthMm)
                 .set("hauteur", packaging.getHeightMm(), input.heightMm(), packaging::setHeightMm)
                 .set("poids à vide", packaging.getWeightGrams(), input.weightGrams(), packaging::setWeightGrams);
-    }
-
-    @Override
-    protected PackagingDTO toDTO(Packaging packaging) {
-        return PackagingMapper.toDTO(packaging);
     }
 
     @Override

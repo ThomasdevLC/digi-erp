@@ -2,9 +2,6 @@ package com.digicheese.digi_v2.controllers;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -15,10 +12,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.ResultActions;
 
 @WebMvcTest(OrderController.class)
 @WithMockUser(roles = "OP_COLIS")
@@ -65,36 +60,8 @@ class OrderControllerTest extends ControllerTest {
 
     @Test
     void offersNeitherDeletionNorFreeStatusChange() throws Exception {
-        send(HttpMethod.DELETE, "/commandes/1", "").andExpect(status().isMethodNotAllowed());
+        send(HttpMethod.DELETE, "/commandes/1").andExpect(status().isMethodNotAllowed());
         send(HttpMethod.PATCH, "/commandes/1", "{\"status\": \"ONGOING\"}").andExpect(status().isMethodNotAllowed());
         verifyNoInteractions(orderService);
-    }
-
-    @Test
-    void isClosedToStockOperators() throws Exception {
-        for (String path : new String[] {"/commandes", "/commandes/1", "/commandes/1/historique"}) {
-            mockMvc().perform(get(path).with(user("mike").roles("OP_STOCK"))).andExpect(status().isForbidden());
-            mockMvc().perform(get(path).with(user("john").roles("ADMIN"))).andExpect(status().isOk());
-        }
-        checkForbidden(HttpMethod.POST, "/commandes", ORDER);
-        checkForbidden(HttpMethod.PUT, "/commandes/1", ORDER);
-        checkForbidden(HttpMethod.POST, "/commandes/1/expedition", "{}");
-        checkForbidden(HttpMethod.PUT, "/commandes/1/suivi", "{\"trackingNumber\": \"A\"}");
-    }
-
-    private void checkForbidden(HttpMethod method, String path, String body) throws Exception {
-        mockMvc()
-                .perform(request(method, path)
-                        .with(user("mike").roles("OP_STOCK"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
-                .andExpect(status().isForbidden());
-    }
-
-    private ResultActions send(HttpMethod method, String path, String body) throws Exception {
-        return mockMvc()
-                .perform(request(method, path)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body));
     }
 }
