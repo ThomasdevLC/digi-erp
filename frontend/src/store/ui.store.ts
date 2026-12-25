@@ -14,6 +14,6 @@ export const useUIStore = create<UIState>()(
             openCreateUserModal: () => set({ isCreateUserModalOpen: true }),
             closeCreateUserModal: () => set({ isCreateUserModalOpen: false }),
         }),
-        { name: 'UIStore' }
-    )
+        { name: 'UIStore' },
+    ),
 )

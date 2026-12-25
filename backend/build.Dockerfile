@@ -1,14 +1,13 @@
+# syntax=docker/dockerfile:1
 FROM maven:3.9-eclipse-temurin-21 AS build
 
 WORKDIR /app
 
-COPY .mvn/ .mvn/
-COPY mvnw mvnw
 COPY pom.xml pom.xml
-COPY mvnw.cmd mvnw.cmd
 COPY src ./src
 
-RUN mvn clean package
+# Tests need Docker and run in the CI, the image only packages the application
+RUN --mount=type=cache,target=/root/.m2 mvn -B clean package -DskipTests
 
 
 FROM eclipse-temurin:21-jre-ubi9-minimal

@@ -1,0 +1,40 @@
+package com.digicheese.digi_v2.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.digicheese.digi_v2.models.User;
+import com.digicheese.digi_v2.repositories.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+@IntegrationTest
+@ActiveProfiles({"test", "dev"})
+class DevProfileIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Test
+    void seedsOnlyTheDemoUsers() {
+        assertThat(userRepository.findAll())
+                .extracting(User::getEmail)
+                .containsExactlyInAnyOrder("john@test.com", "anna@test.com", "mike@test.com");
+    }
+
+    @Test
+    void opensTheApiDocumentation() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.info.title").value("API Digicheese"))
+                .andExpect(jsonPath("$.paths['/utilisateurs'].get.summary").value("Retourne tous les utilisateurs"));
+        mockMvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
+    }
+}

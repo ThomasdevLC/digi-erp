@@ -23,7 +23,8 @@ public class ApplicationConfiguration {
 
     @Bean
     UserDetailsService userDetailsService() {
-        return username -> userRepository.findByEmail(username)
+        return username -> userRepository
+                .findByEmail(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur non reconnu"));
     }
 
@@ -43,5 +44,4 @@ public class ApplicationConfiguration {
     AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) {
         return authenticationConfiguration.getAuthenticationManager();
     }
-
 }

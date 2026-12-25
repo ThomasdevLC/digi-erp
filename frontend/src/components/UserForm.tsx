@@ -9,7 +9,12 @@ export function UserForm() {
     const { mutate: createUser, isPending } = useCreateUser()
     const closeModal = useUIStore((s) => s.closeCreateUserModal)
 
-    const { register, handleSubmit, formState: { errors }, reset } = useForm<CreateUserInput>({
+    const {
+        register,
+        handleSubmit,
+        formState: { errors },
+        reset,
+    } = useForm<CreateUserInput>({
         resolver: zodResolver(createUserSchema),
     })
 

@@ -7,8 +7,7 @@ import { UserForm } from '@/components/UserForm'
 export const Route = createRoute({
     getParentRoute: () => rootRoute,
     path: '/users',
-    loader: ({ context: { queryClient } }) =>
-        queryClient.ensureQueryData(getUsersQueryOptions()),
+    loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(getUsersQueryOptions()),
     component: UsersPage,
 })
 

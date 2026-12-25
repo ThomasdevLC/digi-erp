@@ -5,8 +5,7 @@ public class RoleDTO {
     private Integer id;
     private String roleLabel;
 
-    public RoleDTO() {
-    }
+    public RoleDTO() {}
 
     public RoleDTO(Integer id, String roleLabel) {
         this.id = id;

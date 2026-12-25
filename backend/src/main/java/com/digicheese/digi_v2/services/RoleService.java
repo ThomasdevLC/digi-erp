@@ -5,20 +5,22 @@ import com.digicheese.digi_v2.dtos.RoleDTO;
 import com.digicheese.digi_v2.dtos.RoleUpdateDTO;
 import com.digicheese.digi_v2.exceptions.DuplicateResourceException;
 import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
+import com.digicheese.digi_v2.exceptions.SystemRoleException;
 import com.digicheese.digi_v2.mappers.RoleMapper;
 import com.digicheese.digi_v2.models.Role;
+import com.digicheese.digi_v2.models.SystemRole;
 import com.digicheese.digi_v2.models.User;
 import com.digicheese.digi_v2.repositories.RoleRepository;
 import com.digicheese.digi_v2.repositories.UserRepository;
-import jakarta.transaction.Transactional;
-import org.springframework.stereotype.Service;
-
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class RoleService {
+@Transactional(readOnly = true)
+public class RoleService implements IRoleService {
 
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
@@ -28,11 +30,13 @@ public class RoleService {
         this.userRepository = userRepository;
     }
 
+    @Override
+    @Transactional
     public RoleDTO createRole(RoleCreateDTO dto) {
         String normalizedRoleLabel = dto.getRoleLabel().trim();
 
         if (roleRepository.existsByRoleLabel(normalizedRoleLabel)) {
-            throw new DuplicateResourceException("Role already exists with label: " + normalizedRoleLabel);
+            throw new DuplicateResourceException("Le rôle " + normalizedRoleLabel + " existe déjà");
         }
 
         Role role = RoleMapper.toEntity(dto);
@@ -43,42 +47,52 @@ public class RoleService {
         return RoleMapper.toDTO(savedRole);
     }
 
+    @Override
     public List<RoleDTO> getAllRoles() {
-        return roleRepository.findAll()
-                .stream()
-                .map(RoleMapper::toDTO)
-                .toList();
+        return roleRepository.findAll().stream().map(RoleMapper::toDTO).toList();
     }
 
+    @Override
     public RoleDTO getById(Integer id) {
-        Role role = roleRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Role not found with id: " + id));
+        Role role = roleRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Aucun rôle avec l'identifiant " + id));
 
         return RoleMapper.toDTO(role);
     }
 
+    @Override
     public RoleDTO getByRoleLabel(String roleLabel) {
         String normalizedRoleLabel = roleLabel.trim();
 
-        Role role = roleRepository.findByRoleLabel(normalizedRoleLabel)
-                .orElseThrow(() -> new ResourceNotFoundException("Role not found with label: " + normalizedRoleLabel));
+        Role role = roleRepository
+                .findByRoleLabel(normalizedRoleLabel)
+                .orElseThrow(() -> new ResourceNotFoundException("Aucun rôle avec le libellé " + normalizedRoleLabel));
 
         return RoleMapper.toDTO(role);
     }
 
+    @Override
+    @Transactional
     public RoleDTO updateRole(Integer id, RoleUpdateDTO dto) {
-        Role role = roleRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Role not found with id: " + id));
+        Role role = roleRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Aucun rôle avec l'identifiant " + id));
 
         if (dto.getRoleLabel() != null && !dto.getRoleLabel().trim().isEmpty()) {
             String normalizedRoleLabel = dto.getRoleLabel().trim();
 
-            roleRepository.findByRoleLabel(normalizedRoleLabel)
-                    .ifPresent(existingRole -> {
-                        if (!existingRole.getId().equals(role.getId())) {
-                            throw new DuplicateResourceException("Role already exists with label: " + normalizedRoleLabel);
-                        }
-                    });
+            if (SystemRole.isSystemRole(role.getRoleLabel())
+                    && !role.getRoleLabel().equals(normalizedRoleLabel)) {
+                throw new SystemRoleException(
+                        "Le rôle " + role.getRoleLabel() + " est un rôle système, il ne peut pas être renommé");
+            }
+
+            roleRepository.findByRoleLabel(normalizedRoleLabel).ifPresent(existingRole -> {
+                if (!existingRole.getId().equals(role.getId())) {
+                    throw new DuplicateResourceException("Le rôle " + normalizedRoleLabel + " existe déjà");
+                }
+            });
 
             role.setRoleLabel(normalizedRoleLabel);
         }
@@ -87,10 +101,17 @@ public class RoleService {
         return RoleMapper.toDTO(updatedRole);
     }
 
+    @Override
     @Transactional
     public void deleteRole(Integer id) {
-        Role role = roleRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Role not found with id: " + id));
+        Role role = roleRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Aucun rôle avec l'identifiant " + id));
+
+        if (SystemRole.isSystemRole(role.getRoleLabel())) {
+            throw new SystemRoleException(
+                    "Le rôle " + role.getRoleLabel() + " est un rôle système, il ne peut pas être supprimé");
+        }
 
         Set<User> users = new HashSet<>(role.getUsers());
 
