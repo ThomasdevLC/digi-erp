@@ -7,7 +7,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Formatting, style, tests and coverage. Needs Docker for Testcontainers.
 check_backend() {
-    cd "$root/backend" && ./mvnw -B -ntp verify
+    cd "$root/backend" && ./download-dependencies.sh ./mvnw && ./mvnw -B -ntp verify
 }
 
 # Shared by the frontend and e2e checks, which run at the same time.
