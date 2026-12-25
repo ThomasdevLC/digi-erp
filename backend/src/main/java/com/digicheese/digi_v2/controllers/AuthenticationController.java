@@ -24,9 +24,10 @@ public class AuthenticationController {
     private final JwtService jwtService;
     private final TokenRevocationService tokenRevocationService;
 
-    public AuthenticationController(AuthenticationService authenticationService,
-                                    JwtService jwtService,
-                                    TokenRevocationService tokenRevocationService) {
+    public AuthenticationController(
+            AuthenticationService authenticationService,
+            JwtService jwtService,
+            TokenRevocationService tokenRevocationService) {
         this.authenticationService = authenticationService;
         this.jwtService = jwtService;
         this.tokenRevocationService = tokenRevocationService;
@@ -41,7 +42,8 @@ public class AuthenticationController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
+    public ResponseEntity<Void> logout(
+            @RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
         if (authorizationHeader != null && authorizationHeader.startsWith(BEARER_PREFIX)) {
             tokenRevocationService.revoke(authorizationHeader.substring(BEARER_PREFIX.length()));
         }

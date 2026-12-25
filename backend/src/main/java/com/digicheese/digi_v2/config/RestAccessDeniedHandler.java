@@ -1,9 +1,10 @@
 package com.digicheese.digi_v2.config;
 
 import com.digicheese.digi_v2.dtos.ErrorResponseDTO;
-import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -11,9 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
-
-import java.io.IOException;
-import java.time.Instant;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class RestAccessDeniedHandler implements AccessDeniedHandler {
@@ -27,8 +26,9 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
     }
 
     @Override
-    public void handle(HttpServletRequest request, HttpServletResponse response,
-                       AccessDeniedException accessDeniedException) throws IOException {
+    public void handle(
+            HttpServletRequest request, HttpServletResponse response, AccessDeniedException accessDeniedException)
+            throws IOException {
 
         logger.warn("Acces refuse sur {} : {}", request.getRequestURI(), accessDeniedException.getMessage());
 
@@ -36,11 +36,13 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
 
-        objectMapper.writeValue(response.getOutputStream(), new ErrorResponseDTO(
-                Instant.now(),
-                HttpStatus.FORBIDDEN.value(),
-                HttpStatus.FORBIDDEN.getReasonPhrase(),
-                "Acces refuse",
-                request.getRequestURI()));
+        objectMapper.writeValue(
+                response.getOutputStream(),
+                new ErrorResponseDTO(
+                        Instant.now(),
+                        HttpStatus.FORBIDDEN.value(),
+                        HttpStatus.FORBIDDEN.getReasonPhrase(),
+                        "Acces refuse",
+                        request.getRequestURI()));
     }
 }

@@ -18,8 +18,8 @@ public class ErrorResponseDTO {
         this(timestamp, status, error, message, path, null);
     }
 
-    public ErrorResponseDTO(Instant timestamp, int status, String error, String message, String path,
-                            Map<String, String> fieldErrors) {
+    public ErrorResponseDTO(
+            Instant timestamp, int status, String error, String message, String path, Map<String, String> fieldErrors) {
         this.timestamp = timestamp;
         this.status = status;
         this.error = error;

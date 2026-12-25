@@ -4,28 +4,29 @@ import com.digicheese.digi_v2.models.Role;
 import com.digicheese.digi_v2.models.User;
 import com.digicheese.digi_v2.repositories.RoleRepository;
 import com.digicheese.digi_v2.repositories.UserRepository;
+import java.util.Set;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import java.util.Set;
 
 @Configuration
 public class DataSeeder {
 
     @Bean
-    CommandLineRunner initDatabase(UserRepository userRepository,
-                                   RoleRepository roleRepository,
-                                   PasswordEncoder passwordEncoder) {
+    CommandLineRunner initDatabase(
+            UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
         return args -> {
-
-            Role adminRole = roleRepository.findByRoleLabel("ADMIN")
+            Role adminRole = roleRepository
+                    .findByRoleLabel("ADMIN")
                     .orElseGet(() -> roleRepository.save(new Role(null, "ADMIN")));
 
-            Role opColisRole = roleRepository.findByRoleLabel("OP_COLIS")
+            Role opColisRole = roleRepository
+                    .findByRoleLabel("OP_COLIS")
                     .orElseGet(() -> roleRepository.save(new Role(null, "OP_COLIS")));
 
-            Role opStocksRole = roleRepository.findByRoleLabel("OP_STOCK")
+            Role opStocksRole = roleRepository
+                    .findByRoleLabel("OP_STOCK")
                     .orElseGet(() -> roleRepository.save(new Role(null, "OP_STOCK")));
 
             if (userRepository.findByEmail("john@test.com").isEmpty()) {

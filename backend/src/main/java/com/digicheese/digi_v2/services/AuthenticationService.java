@@ -20,10 +20,11 @@ public class AuthenticationService {
     }
 
     public User authenticate(LoginRequestDTO loginRequest) {
-        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                loginRequest.getEmail(), loginRequest.getPassword()));
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(loginRequest.getEmail(), loginRequest.getPassword()));
 
-        return userRepository.findByEmail(loginRequest.getEmail())
+        return userRepository
+                .findByEmail(loginRequest.getEmail())
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur non reconnu"));
     }
 }

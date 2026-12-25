@@ -16,8 +16,9 @@ public class UserUpdateDTO {
     private String email;
 
     @Size(min = 8, message = "Le mot de passe doit contenir au moins 8 caracteres")
-    @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).+$",
-             message = "Le mot de passe doit contenir une minuscule, une majuscule, un chiffre et un caractere special")
+    @Pattern(
+            regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).+$",
+            message = "Le mot de passe doit contenir une minuscule, une majuscule, un chiffre et un caractere special")
     private String password;
 
     public String getFirstname() {

@@ -1,5 +1,6 @@
 package com.digicheese.digi_v2.config;
 
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,8 +15,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.List;
-
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfiguration {
@@ -26,11 +25,12 @@ public class SecurityConfiguration {
     private final RestAccessDeniedHandler restAccessDeniedHandler;
     private final List<String> allowedOrigins;
 
-    public SecurityConfiguration(AuthenticationProvider authenticationProvider,
-                                 JwtAuthenticationFilter jwtAuthenticationFilter,
-                                 JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
-                                 RestAccessDeniedHandler restAccessDeniedHandler,
-                                 @Value("${security.cors.allowed-origins}") List<String> allowedOrigins) {
+    public SecurityConfiguration(
+            AuthenticationProvider authenticationProvider,
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
+            RestAccessDeniedHandler restAccessDeniedHandler,
+            @Value("${security.cors.allowed-origins}") List<String> allowedOrigins) {
         this.authenticationProvider = authenticationProvider;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.jwtAuthenticationEntryPoint = jwtAuthenticationEntryPoint;
@@ -43,12 +43,13 @@ public class SecurityConfiguration {
         httpSecurity
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .authorizeHttpRequests(request -> request
-                        .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers("/error").permitAll()
-                        .anyRequest().authenticated())
-                .sessionManagement(session -> session
-                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(request -> request.requestMatchers("/auth/**")
+                        .permitAll()
+                        .requestMatchers("/error")
+                        .permitAll()
+                        .anyRequest()
+                        .authenticated())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(jwtAuthenticationEntryPoint)
                         .accessDeniedHandler(restAccessDeniedHandler))

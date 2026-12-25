@@ -21,12 +21,24 @@ public class UserCreateDTO {
 
     @NotBlank(message = "Le mot de passe est obligatoire")
     @Size(min = 8, message = "Le mot de passe doit contenir au moins 8 caracteres")
-    @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).+$",
-             message = "Le mot de passe doit contenir une minuscule, une majuscule, un chiffre et un caractere special")
+    @Pattern(
+            regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).+$",
+            message = "Le mot de passe doit contenir une minuscule, une majuscule, un chiffre et un caractere special")
     private String password;
 
-    public String getFirstname() { return firstname; }
-    public String getLastname() { return lastname; }
-    public String getEmail() { return email; }
-    public String getPassword() { return password; }
+    public String getFirstname() {
+        return firstname;
+    }
+
+    public String getLastname() {
+        return lastname;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getPassword() {
+        return password;
+    }
 }

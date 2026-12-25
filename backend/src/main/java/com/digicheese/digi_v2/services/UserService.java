@@ -8,17 +8,15 @@ import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
 import com.digicheese.digi_v2.mappers.UserMapper;
 import com.digicheese.digi_v2.models.User;
 import com.digicheese.digi_v2.repositories.UserRepository;
+import java.util.List;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-
 
     public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
@@ -34,28 +32,28 @@ public class UserService {
     }
 
     public UserDTO getById(Integer id) {
-        User user = userRepository.findById(id)
+        User user = userRepository
+                .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
 
         return UserMapper.toDTO(user);
     }
 
     public UserDTO getByEmail(String email) {
-        User user = userRepository.findByEmail(email)
+        User user = userRepository
+                .findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + email));
 
         return UserMapper.toDTO(user);
     }
 
     public List<UserDTO> getAllUsers() {
-        return userRepository.findAll()
-                .stream()
-                .map(UserMapper::toDTO)
-                .toList();
+        return userRepository.findAll().stream().map(UserMapper::toDTO).toList();
     }
 
     public UserDTO updateUser(Integer id, UserUpdateDTO dto) {
-        User user = userRepository.findById(id)
+        User user = userRepository
+                .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
 
         if (dto.getFirstname() != null && !dto.getFirstname().trim().isEmpty()) {
@@ -69,17 +67,16 @@ public class UserService {
         if (dto.getEmail() != null && !dto.getEmail().trim().isEmpty()) {
             String normalizedEmail = dto.getEmail().trim();
 
-            userRepository.findByEmail(normalizedEmail)
-                    .ifPresent(existingUser -> {
-                        if (!existingUser.getId().equals(user.getId())) {
-                            throw new DuplicateResourceException("Email already used by another user: " + normalizedEmail);
-                        }
-                    });
+            userRepository.findByEmail(normalizedEmail).ifPresent(existingUser -> {
+                if (!existingUser.getId().equals(user.getId())) {
+                    throw new DuplicateResourceException("Email already used by another user: " + normalizedEmail);
+                }
+            });
 
             user.setEmail(normalizedEmail);
         }
 
-       if (dto.getPassword() != null && !dto.getPassword().trim().isEmpty()) {
+        if (dto.getPassword() != null && !dto.getPassword().trim().isEmpty()) {
             user.setPassword(passwordEncoder.encode(dto.getPassword().trim()));
         }
 
@@ -88,7 +85,8 @@ public class UserService {
     }
 
     public void deleteUser(Integer id) {
-        User user = userRepository.findById(id)
+        User user = userRepository
+                .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
 
         userRepository.delete(user);

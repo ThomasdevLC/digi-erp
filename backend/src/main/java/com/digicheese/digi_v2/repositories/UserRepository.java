@@ -1,16 +1,13 @@
 package com.digicheese.digi_v2.repositories;
 
 import com.digicheese.digi_v2.models.User;
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface UserRepository extends JpaRepository<User, Integer> {
 
     Optional<User> findByEmail(String email);
 
     List<User> findAll();
-
-
 }

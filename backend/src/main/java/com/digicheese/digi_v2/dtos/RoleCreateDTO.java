@@ -9,8 +9,7 @@ public class RoleCreateDTO {
     @Size(max = 100, message = "Le libelle du role ne peut pas depasser 100 caracteres")
     private String roleLabel;
 
-    public RoleCreateDTO() {
-    }
+    public RoleCreateDTO() {}
 
     public String getRoleLabel() {
         return roleLabel;

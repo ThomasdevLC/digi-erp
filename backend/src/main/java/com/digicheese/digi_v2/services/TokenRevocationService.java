@@ -1,12 +1,11 @@
 package com.digicheese.digi_v2.services;
 
+import java.time.Duration;
+import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
-
-import java.time.Duration;
-import java.time.Instant;
 
 @Service
 public class TokenRevocationService {
@@ -24,7 +23,8 @@ public class TokenRevocationService {
     }
 
     public void revoke(String token) {
-        Duration remainingValidity = Duration.between(Instant.now(), jwtService.extractExpiration(token).toInstant());
+        Duration remainingValidity = Duration.between(
+                Instant.now(), jwtService.extractExpiration(token).toInstant());
 
         if (remainingValidity.isNegative() || remainingValidity.isZero()) {
             return;

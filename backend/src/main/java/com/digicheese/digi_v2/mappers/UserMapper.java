@@ -7,12 +7,7 @@ import com.digicheese.digi_v2.models.User;
 public class UserMapper {
 
     public static UserDTO toDTO(User user) {
-        return new UserDTO(
-                user.getId(),
-                user.getFirstname(),
-                user.getLastname(),
-                user.getEmail()
-        );
+        return new UserDTO(user.getId(), user.getFirstname(), user.getLastname(), user.getEmail());
     }
 
     public static User toEntity(UserCreateDTO dto) {
