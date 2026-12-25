@@ -89,6 +89,6 @@ describe('authentication', () => {
         mockApi({ 'GET /auth/me': { body: admin } })
         renderApp('/')
 
-        await waitFor(() => expect(screen.getAllByRole('link')).toHaveLength(3))
+        await waitFor(() => expect(screen.getAllByRole('link')).toHaveLength(5))
     })
 })

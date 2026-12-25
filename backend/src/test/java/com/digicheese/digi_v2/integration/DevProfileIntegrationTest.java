@@ -5,7 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.digicheese.digi_v2.models.Customer;
 import com.digicheese.digi_v2.models.User;
+import com.digicheese.digi_v2.repositories.CustomerRepository;
 import com.digicheese.digi_v2.repositories.StockRepository;
 import com.digicheese.digi_v2.repositories.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -24,6 +26,9 @@ class DevProfileIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
+    private CustomerRepository customerRepository;
+
+    @Autowired
     private StockRepository stockRepository;
 
     @Test
@@ -36,6 +41,14 @@ class DevProfileIntegrationTest {
     @Test
     void seedsDemoStocks() {
         assertThat(stockRepository.count()).isEqualTo(12);
+    }
+
+    @Test
+    void seedsDemoCustomersWithFictitiousEmails() {
+        assertThat(customerRepository.findAll())
+                .hasSize(4)
+                .extracting(Customer::getEmail)
+                .allMatch(email -> email == null || email.endsWith("@example.com"));
     }
 
     @Test

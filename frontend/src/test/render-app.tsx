@@ -18,7 +18,7 @@ export const admin = {
 }
 export const operator = { ...admin, id: 2, email: 'anna@example.com', roles: ['OP_COLIS'] }
 
-/** Answers the API calls from "METHOD /path", and returns the requests received. */
+// Answers the API calls from "METHOD /path", and returns the requests received.
 export function mockApi(replies: Record<string, Reply>) {
     const requests: Request[] = []
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {

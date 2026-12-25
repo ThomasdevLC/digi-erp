@@ -3,11 +3,13 @@ import type { User } from '@/schemas/user.schema'
 
 export const ALL_ROLES = ['ADMIN', 'OP_COLIS', 'OP_STOCK']
 
-/** The menu and the routes share these rules, the API stays the real protection. */
+// The menu and the routes share these rules, the API stays the real protection.
 export const PAGES = [
     { to: '/', label: 'Accueil', roles: null },
     { to: '/utilisateurs', label: 'Utilisateurs', roles: ['ADMIN'] },
+    { to: '/clients', label: 'Clients', roles: ['ADMIN', 'OP_COLIS'] },
     { to: '/stocks', label: 'Stocks', roles: ALL_ROLES },
+    { to: '/parametres-metier', label: 'Paramètres métier', roles: ['ADMIN'] },
 ] as const satisfies readonly { to: string; label: string; roles: readonly string[] | null }[]
 
 type PagePath = (typeof PAGES)[number]['to']

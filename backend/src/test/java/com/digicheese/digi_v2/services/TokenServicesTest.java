@@ -58,6 +58,18 @@ class TokenServicesTest {
     }
 
     @Test
+    void refusesTokensIssuedBeforeAnInvalidationOrToAnotherAccountWithTheSameEmail() {
+        String token = jwtService.generateToken(user);
+
+        assertThat(jwtService.isTokenValid(token, new User(2, "Red", "John", "hash", "john@example.com")))
+                .isFalse();
+        user.invalidateTokens();
+        assertThat(jwtService.isTokenValid(token, user)).isFalse();
+        assertThat(jwtService.isTokenValid(jwtService.generateToken(user), user))
+                .isTrue();
+    }
+
+    @Test
     void refusesAnExpiredTokenOrAnotherSignature() {
         String expired = jwtService("a-dummy-signing-key-for-unit-tests", VALIDITY.negated())
                 .generateToken(user);

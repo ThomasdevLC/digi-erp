@@ -1,5 +1,6 @@
 package com.digicheese.digi_v2.config;
 
+import com.digicheese.digi_v2.models.User;
 import com.digicheese.digi_v2.services.IJwtService;
 import com.digicheese.digi_v2.services.ITokenRevocationService;
 import jakarta.servlet.FilterChain;
@@ -12,7 +13,6 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
@@ -69,11 +69,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
 
             if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = userDetailsService.loadUserByUsername(userEmail);
+                User user = (User) userDetailsService.loadUserByUsername(userEmail);
 
-                if (userDetails.isEnabled() && jwtService.isTokenValid(token, userDetails)) {
+                if (user.isEnabled() && jwtService.isTokenValid(token, user)) {
                     UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                            new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 }

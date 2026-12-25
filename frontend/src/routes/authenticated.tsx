@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/http-client'
 import { useAuthStore } from '@/store/auth.store'
 import { Route as rootRoute } from './__root'
 
-/** Parent of every page needing a session, gives them the current user. */
+// Parent of every page needing a session, gives them the current user.
 export const Route = createRoute({
     getParentRoute: () => rootRoute,
     id: 'authenticated',

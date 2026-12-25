@@ -8,6 +8,8 @@ import com.digicheese.digi_v2.exceptions.DuplicateResourceException;
 import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
 import com.digicheese.digi_v2.exceptions.SystemRoleException;
 import com.digicheese.digi_v2.mappers.RoleMapper;
+import com.digicheese.digi_v2.models.HistoryAction;
+import com.digicheese.digi_v2.models.HistoryType;
 import com.digicheese.digi_v2.models.Role;
 import com.digicheese.digi_v2.models.SystemRole;
 import com.digicheese.digi_v2.models.User;
@@ -25,8 +27,10 @@ public class RoleService implements IRoleService {
 
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
+    private final IHistoryService historyService;
 
-    public RoleService(RoleRepository roleRepository, UserRepository userRepository) {
+    public RoleService(RoleRepository roleRepository, UserRepository userRepository, IHistoryService historyService) {
+        this.historyService = historyService;
         this.roleRepository = roleRepository;
         this.userRepository = userRepository;
     }
@@ -44,6 +48,8 @@ public class RoleService implements IRoleService {
         role.setRoleLabel(normalizedRoleLabel);
 
         Role savedRole = roleRepository.save(role);
+        historyService.record(
+                HistoryType.ROLE, savedRole.getId(), HistoryAction.CREATED, "Rôle " + normalizedRoleLabel);
 
         return RoleMapper.toDTO(savedRole);
     }
@@ -95,7 +101,15 @@ public class RoleService implements IRoleService {
                 }
             });
 
-            role.setRoleLabel(normalizedRoleLabel);
+            String previousLabel = role.getRoleLabel();
+            if (!previousLabel.equals(normalizedRoleLabel)) {
+                role.setRoleLabel(normalizedRoleLabel);
+                historyService.record(
+                        HistoryType.ROLE,
+                        id,
+                        HistoryAction.UPDATED,
+                        "Rôle " + previousLabel + " → " + normalizedRoleLabel);
+            }
         }
 
         Role updatedRole = roleRepository.save(role);
@@ -126,6 +140,7 @@ public class RoleService implements IRoleService {
             userRepository.save(user);
         }
 
+        historyService.record(HistoryType.ROLE, id, HistoryAction.DELETED, "Rôle " + role.getRoleLabel());
         roleRepository.delete(role);
     }
 }

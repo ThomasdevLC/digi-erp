@@ -34,7 +34,7 @@ export const createUserSchema = z.object({
     roles: z.array(z.string()).min(1, 'Au moins un rôle est obligatoire'),
 })
 
-/** An empty password keeps the current one. */
+// An empty password keeps the current one.
 export const updateUserSchema = createUserSchema.extend({
     password: z.union([z.literal(''), passwordSchema]),
 })

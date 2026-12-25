@@ -40,6 +40,9 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Column(nullable = false)
+    private int tokenVersion;
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "user_roles",
@@ -79,6 +82,14 @@ public class User implements UserDetails {
 
     public boolean hasRole(SystemRole systemRole) {
         return roles.stream().anyMatch(role -> role.getRoleLabel().equals(systemRole.name()));
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
+    }
+
+    public void invalidateTokens() {
+        tokenVersion++;
     }
 
     public Integer getId() {

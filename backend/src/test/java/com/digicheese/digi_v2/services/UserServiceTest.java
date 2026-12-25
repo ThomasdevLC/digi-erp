@@ -51,13 +51,16 @@ class UserServiceTest {
     private UserRepository userRepository;
 
     @Mock
+    private IHistoryService historyService;
+
+    @Mock
     private RoleRepository roleRepository;
 
     private UserService userService;
 
     @BeforeEach
     void createService() {
-        userService = new UserService(userRepository, roleRepository, passwordEncoder);
+        userService = new UserService(userRepository, roleRepository, passwordEncoder, historyService);
         lenient()
                 .when(roleRepository.findByRoleLabelIn(anyCollection()))
                 .thenAnswer(invocation -> KNOWN_ROLES.stream()

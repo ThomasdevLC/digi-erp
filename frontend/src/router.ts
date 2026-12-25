@@ -4,6 +4,9 @@ import type { RouterHistory } from '@tanstack/react-router'
 import { useAuthStore } from '@/store/auth.store'
 import { Route as rootRoute } from './routes/__root'
 import { Route as authenticatedRoute } from './routes/authenticated'
+import { Route as businessSettingsRoute } from './routes/business-settings'
+import { Route as customerRoute } from './routes/customer'
+import { Route as customersRoute } from './routes/customers'
 import { Route as forbiddenRoute } from './routes/forbidden'
 import { Route as indexRoute } from './routes/index'
 import { Route as loginRoute } from './routes/login'
@@ -12,7 +15,15 @@ import { Route as usersRoute } from './routes/users'
 
 const routeTree = rootRoute.addChildren([
     loginRoute,
-    authenticatedRoute.addChildren([indexRoute, usersRoute, stocksRoute, forbiddenRoute]),
+    authenticatedRoute.addChildren([
+        indexRoute,
+        usersRoute,
+        customersRoute,
+        customerRoute,
+        stocksRoute,
+        businessSettingsRoute,
+        forbiddenRoute,
+    ]),
 ])
 
 export const createAppRouter = (queryClient: QueryClient, history?: RouterHistory) =>
@@ -20,7 +31,7 @@ export const createAppRouter = (queryClient: QueryClient, history?: RouterHistor
 
 export type AppRouter = ReturnType<typeof createAppRouter>
 
-/** Goes back to the login page, without any data left, as soon as the session ends. */
+// Goes back to the login page, without any data left, as soon as the session ends.
 export const watchSession = (router: AppRouter, queryClient: QueryClient) =>
     useAuthStore.subscribe((state, previous) => {
         if (!previous.token || state.token) return

@@ -8,6 +8,8 @@ import com.digicheese.digi_v2.exceptions.BusinessRuleException;
 import com.digicheese.digi_v2.exceptions.DuplicateResourceException;
 import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
 import com.digicheese.digi_v2.mappers.UserMapper;
+import com.digicheese.digi_v2.models.HistoryAction;
+import com.digicheese.digi_v2.models.HistoryType;
 import com.digicheese.digi_v2.models.Role;
 import com.digicheese.digi_v2.models.SystemRole;
 import com.digicheese.digi_v2.models.User;
@@ -28,8 +30,14 @@ public class UserService implements IUserService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final IHistoryService historyService;
 
-    public UserService(UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
+    public UserService(
+            UserRepository userRepository,
+            RoleRepository roleRepository,
+            PasswordEncoder passwordEncoder,
+            IHistoryService historyService) {
+        this.historyService = historyService;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
@@ -48,6 +56,7 @@ public class UserService implements IUserService {
         user.setRoles(findRoles(dto.getRoles()));
 
         User saved = userRepository.save(user);
+        historyService.record(HistoryType.USER, saved.getId(), HistoryAction.CREATED, "Compte créé");
         return UserMapper.toDTO(saved);
     }
 
@@ -86,15 +95,18 @@ public class UserService implements IUserService {
         if (!newActive || newRoles.stream().noneMatch(UserService::isAdminRole)) {
             checkAnotherActiveAdminRemains(user);
         }
-        user.setRoles(newRoles);
-        user.setActive(newActive);
+        ChangeTracker changes = new ChangeTracker().set("rôles", user.getRoles(), newRoles, user::setRoles);
+        if (user.isActive() && !newActive) {
+            user.invalidateTokens();
+        }
+        changes.set(newActive ? "compte réactivé" : "compte désactivé", user.isActive(), newActive, user::setActive);
 
         if (dto.getFirstname() != null && !dto.getFirstname().trim().isEmpty()) {
-            user.setFirstname(dto.getFirstname().trim());
+            changes.set("prénom", user.getFirstname(), dto.getFirstname().trim(), user::setFirstname);
         }
 
         if (dto.getLastname() != null && !dto.getLastname().trim().isEmpty()) {
-            user.setLastname(dto.getLastname().trim());
+            changes.set("nom", user.getLastname(), dto.getLastname().trim(), user::setLastname);
         }
 
         if (dto.getEmail() != null && !dto.getEmail().trim().isEmpty()) {
@@ -106,14 +118,19 @@ public class UserService implements IUserService {
                 }
             });
 
-            user.setEmail(normalizedEmail);
+            changes.set("email", user.getEmail(), normalizedEmail, user::setEmail);
         }
 
         if (dto.getPassword() != null) {
             user.setPassword(passwordEncoder.encode(dto.getPassword()));
+            user.invalidateTokens();
+            changes.add("mot de passe");
         }
 
         User updated = userRepository.save(user);
+        if (!changes.isEmpty()) {
+            historyService.record(HistoryType.USER, id, HistoryAction.UPDATED, changes.describe());
+        }
         return UserMapper.toDTO(updated);
     }
 
@@ -125,6 +142,7 @@ public class UserService implements IUserService {
                 .orElseThrow(() -> new ResourceNotFoundException("Aucun utilisateur avec l'identifiant " + id));
 
         checkAnotherActiveAdminRemains(user);
+        historyService.record(HistoryType.USER, id, HistoryAction.DELETED, "Compte supprimé");
         userRepository.delete(user);
     }
 

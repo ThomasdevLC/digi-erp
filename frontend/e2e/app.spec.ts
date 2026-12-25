@@ -16,8 +16,12 @@ async function logIn(page: Page, { email, password }: typeof ADMIN) {
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Menu principal' })
 
 for (const { role, account, links } of [
-    { role: 'ADMIN', account: ADMIN, links: ['Accueil', 'Utilisateurs', 'Stocks'] },
-    { role: 'OP_COLIS', account: OP_COLIS, links: ['Accueil', 'Stocks'] },
+    {
+        role: 'ADMIN',
+        account: ADMIN,
+        links: ['Accueil', 'Utilisateurs', 'Clients', 'Stocks', 'Paramètres métier'],
+    },
+    { role: 'OP_COLIS', account: OP_COLIS, links: ['Accueil', 'Clients', 'Stocks'] },
     { role: 'OP_STOCK', account: OP_STOCK, links: ['Accueil', 'Stocks'] },
 ]) {
     test(`${role} logs in, keeps the session after a reload and logs out`, async ({ page }) => {
@@ -92,15 +96,96 @@ test('stocks are searched, sorted and paginated', async ({ page }) => {
     await expect(rows).toHaveCount(10)
 
     await page.getByRole('button', { name: 'Page suivante' }).click()
-    await expect(rows).toHaveCount(2)
+    await expect(page.getByText('Page 2 sur 2')).toBeVisible()
+    await expect(rows.last()).toContainText('Torchon à carreaux')
 
+    // Other tests add empty stocks meanwhile: only the largest quantity is certain
     await page.getByRole('button', { name: 'Quantité' }).click()
-    await expect(rows.first()).toContainText('Livre de recettes')
+    await expect(page.getByText('Page 1 sur 2')).toBeVisible()
+    await page.getByRole('button', { name: 'Quantité' }).click()
+    await expect(rows.first()).toContainText('Porte-clés vache')
     await page.getByLabel('Rechercher un article').fill('FROMAGE')
     await expect(rows).toHaveCount(2)
-    await expect(rows.first()).toContainText('Couteau à fromage')
-    await expect(rows.first().getByRole('cell').nth(1)).toHaveText('80')
+    await expect(rows.first()).toContainText('Tasse à fromage')
+    await expect(rows.first().getByRole('cell').nth(1)).toHaveText('120')
 
     await page.getByLabel('Rechercher un article').fill('introuvable')
     await expect(page.getByText('Aucun article trouvé.')).toBeVisible()
+})
+
+test('an item is created, found in the stocks, updated and deleted', async ({ page }) => {
+    const name = `Article ${Date.now()}`
+    await logIn(page, ADMIN)
+    await menu(page).getByRole('link', { name: 'Paramètres métier' }).click()
+    await page.getByRole('button', { name: 'Créer un article' }).click()
+    await page.getByLabel('Nom', { exact: true }).fill(name)
+    await page.getByLabel('Poids (g)').fill('250')
+    await page.getByLabel('Longueur (mm)').fill('100')
+    await page.getByLabel('Largeur (mm)').fill('50')
+    await page.getByLabel('Hauteur (mm)').fill('20')
+    await page.getByLabel('Points').fill('15')
+    await page.getByLabel('Valeur (€)').fill('12,90')
+    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await page.getByLabel('Rechercher un article').fill(name)
+    const row = page.getByRole('row').filter({ hasText: name })
+    await expect(row).toContainText('12,90 €')
+    await expect(row.getByRole('cell').nth(3)).toHaveText('100')
+
+    await menu(page).getByRole('link', { name: 'Stocks' }).click()
+    await page.getByLabel('Rechercher un article').fill(name)
+    await expect(row.getByRole('cell').nth(1)).toHaveText('0')
+
+    await menu(page).getByRole('link', { name: 'Paramètres métier' }).click()
+    await page.getByLabel('Rechercher un article').fill(name)
+    await page.getByRole('button', { name: `Modifier ${name}` }).click()
+    await page.getByLabel('Valeur (€)').fill('9,5')
+    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(row).toContainText('9,50 €')
+
+    page.on('dialog', (dialog) => void dialog.accept())
+    await page.getByRole('button', { name: `Supprimer ${name}` }).click()
+    await expect(page.getByText('Aucun résultat.')).toBeVisible()
+})
+
+test('an item still in stock cannot be deleted', async ({ page }) => {
+    await logIn(page, ADMIN)
+    await menu(page).getByRole('link', { name: 'Paramètres métier' }).click()
+    page.on('dialog', (dialog) => void dialog.accept())
+
+    await page.getByRole('button', { name: 'Supprimer Set à raclette' }).click()
+
+    await expect(page.getByRole('alert')).toContainText('il en reste 9 en stock')
+})
+
+test('a customer is created with an address and its history', async ({ page }) => {
+    const lastname = `Client${Date.now()}`
+    await logIn(page, OP_COLIS)
+    await menu(page).getByRole('link', { name: 'Clients' }).click()
+    await page.getByRole('button', { name: 'Créer un client' }).click()
+    await page.getByLabel('Nom', { exact: true }).fill(lastname)
+    await page.getByLabel('Prénom', { exact: true }).fill('Alix')
+    await page.getByLabel('Numéro').fill('3 ter')
+    await page.getByLabel('Voie').fill('rue des Lilas')
+    await page.getByLabel('Rechercher une commune').fill('010')
+    await expect(page.getByText('1 commune(s) trouvée(s)')).toBeVisible()
+    await page.getByLabel('Commune', { exact: true }).selectOption('01000 Bourg-en-Bresse')
+    await page.getByRole('button', { name: 'Enregistrer' }).click()
+
+    await expect(page.getByRole('heading', { name: `Alix ${lastname}` })).toBeVisible()
+    await expect(page.getByText('3 ter rue des Lilas, 01000 Bourg-en-Bresse')).toBeVisible()
+    await expect(page.getByRole('row').nth(1)).toContainText('Fiche client créée')
+    await expect(page.getByRole('row').nth(1)).toContainText(OP_COLIS.email)
+
+    await page.getByRole('link', { name: 'Retour aux clients' }).click()
+    await page.getByLabel('Rechercher par nom').fill(lastname)
+    await expect(page.locator('tbody tr')).toHaveCount(1)
+})
+
+test('customers are hidden from stock operators', async ({ page }) => {
+    await logIn(page, OP_STOCK)
+    await expect(menu(page)).toBeVisible()
+
+    await page.goto('/clients/1')
+
+    await expect(page.getByRole('heading', { name: 'Accès refusé' })).toBeVisible()
 })

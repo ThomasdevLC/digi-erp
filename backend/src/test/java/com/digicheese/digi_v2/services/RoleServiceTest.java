@@ -38,6 +38,9 @@ class RoleServiceTest {
     private RoleRepository roleRepository;
 
     @Mock
+    private IHistoryService historyService;
+
+    @Mock
     private UserRepository userRepository;
 
     @InjectMocks

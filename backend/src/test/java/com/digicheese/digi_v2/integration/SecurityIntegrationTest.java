@@ -110,6 +110,27 @@ class SecurityIntegrationTest {
 
         setActive(admin, address, true).andExpect(jsonPath("$.active").value(true));
         login("paul@example.com", "Secret-1").andExpect(status().isOk());
+        mockMvc.perform(get("/stocks").header(HttpHeaders.AUTHORIZATION, paul)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void changingAPasswordEndsTheOpenSessions() throws Exception {
+        String admin = token(ADMIN_EMAIL, ADMIN_PASSWORD);
+        String created = createUser(admin, "lea@example.com", "Secret-1")
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String lea = token("lea@example.com", "Secret-1");
+
+        mockMvc.perform(patch("/utilisateurs/" + JsonPath.read(created, "$.id"))
+                        .header(HttpHeaders.AUTHORIZATION, admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\": \"Secret-2\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/stocks").header(HttpHeaders.AUTHORIZATION, lea)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/stocks").header(HttpHeaders.AUTHORIZATION, token("lea@example.com", "Secret-2")))
+                .andExpect(status().isOk());
     }
 
     @Test

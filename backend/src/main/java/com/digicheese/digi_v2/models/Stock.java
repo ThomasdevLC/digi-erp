@@ -12,7 +12,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "stocks")
-public class Stock {
+public class Stock extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,6 +35,7 @@ public class Stock {
         this.quantity = quantity;
     }
 
+    @Override
     public Integer getId() {
         return id;
     }
