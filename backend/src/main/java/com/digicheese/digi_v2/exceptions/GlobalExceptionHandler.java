@@ -30,17 +30,16 @@ public class GlobalExceptionHandler {
 
     private static final String AUTHENTICATION_REQUIRED = "Authentification requise";
     private static final String INVALID_CREDENTIALS = "Identifiants invalides";
-    private static final String SESSION_EXPIRED = "Session expiree";
-    private static final String ACCESS_DENIED = "Acces refuse";
+    private static final String SESSION_EXPIRED = "Session expirée";
+    private static final String ACCESS_DENIED = "Accès refusé";
     private static final String RESOURCE_NOT_FOUND = "Ressource introuvable";
-    private static final String INVALID_REQUEST = "Requete invalide";
-    private static final String RESOURCE_CONFLICT = "Cette valeur est deja utilisee";
+    private static final String INVALID_REQUEST = "Requête invalide";
     private static final String INTERNAL_ERROR = "Une erreur interne est survenue";
 
     @ExceptionHandler(ExpiredJwtException.class)
     public ResponseEntity<ErrorResponseDTO> handleExpiredJwt(
             ExpiredJwtException exception, HttpServletRequest request) {
-        logger.warn("Token expire sur {} : {}", request.getRequestURI(), exception.getMessage());
+        logger.warn("Token expiré sur {} : {}", request.getRequestURI(), exception.getMessage());
         return build(HttpStatus.UNAUTHORIZED, SESSION_EXPIRED, request);
     }
 
@@ -53,21 +52,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({BadCredentialsException.class, UsernameNotFoundException.class})
     public ResponseEntity<ErrorResponseDTO> handleBadCredentials(
             AuthenticationException exception, HttpServletRequest request) {
-        logger.warn("Echec d'authentification sur {} : {}", request.getRequestURI(), exception.getMessage());
+        logger.warn("Échec d'authentification sur {} : {}", request.getRequestURI(), exception.getMessage());
         return build(HttpStatus.UNAUTHORIZED, INVALID_CREDENTIALS, request);
     }
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorResponseDTO> handleAuthentication(
             AuthenticationException exception, HttpServletRequest request) {
-        logger.warn("Authentification refusee sur {} : {}", request.getRequestURI(), exception.getMessage());
+        logger.warn("Authentification refusée sur {} : {}", request.getRequestURI(), exception.getMessage());
         return build(HttpStatus.UNAUTHORIZED, AUTHENTICATION_REQUIRED, request);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponseDTO> handleAccessDenied(
             AccessDeniedException exception, HttpServletRequest request) {
-        logger.warn("Acces refuse sur {} : {}", request.getRequestURI(), exception.getMessage());
+        logger.warn("Accès refusé sur {} : {}", request.getRequestURI(), exception.getMessage());
         return build(HttpStatus.FORBIDDEN, ACCESS_DENIED, request);
     }
 
@@ -80,7 +79,7 @@ public class GlobalExceptionHandler {
                 .getFieldErrors()
                 .forEach(fieldError -> fieldErrors.put(fieldError.getField(), fieldError.getDefaultMessage()));
 
-        logger.warn("Validation echouee sur {} : {}", request.getRequestURI(), fieldErrors);
+        logger.warn("Validation échouée sur {} : {}", request.getRequestURI(), fieldErrors);
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ErrorResponseDTO(
@@ -96,26 +95,26 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponseDTO> handleResourceNotFound(
             ResourceNotFoundException exception, HttpServletRequest request) {
         logger.warn("Ressource introuvable sur {} : {}", request.getRequestURI(), exception.getMessage());
-        return build(HttpStatus.NOT_FOUND, RESOURCE_NOT_FOUND, request);
+        return build(HttpStatus.NOT_FOUND, exception.getMessage(), request);
     }
 
     @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<ErrorResponseDTO> handleDuplicateResource(
             DuplicateResourceException exception, HttpServletRequest request) {
         logger.warn("Conflit de ressource sur {} : {}", request.getRequestURI(), exception.getMessage());
-        return build(HttpStatus.CONFLICT, RESOURCE_CONFLICT, request);
+        return build(HttpStatus.CONFLICT, exception.getMessage(), request);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponseDTO> handleUnreadableBody(
             HttpMessageNotReadableException exception, HttpServletRequest request) {
-        logger.warn("Corps de requete illisible sur {} : {}", request.getRequestURI(), exception.getMessage());
+        logger.warn("Corps de requête illisible sur {} : {}", request.getRequestURI(), exception.getMessage());
         return build(HttpStatus.BAD_REQUEST, INVALID_REQUEST, request);
     }
 
     @ExceptionHandler({MissingServletRequestParameterException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ErrorResponseDTO> handleInvalidParameter(Exception exception, HttpServletRequest request) {
-        logger.warn("Parametre de requete invalide sur {} : {}", request.getRequestURI(), exception.getMessage());
+        logger.warn("Paramètre de requête invalide sur {} : {}", request.getRequestURI(), exception.getMessage());
         return build(HttpStatus.BAD_REQUEST, INVALID_REQUEST, request);
     }
 

@@ -1,7 +1,7 @@
 package com.digicheese.digi_v2.config;
 
-import com.digicheese.digi_v2.services.JwtService;
-import com.digicheese.digi_v2.services.TokenRevocationService;
+import com.digicheese.digi_v2.services.IJwtService;
+import com.digicheese.digi_v2.services.ITokenRevocationService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,14 +24,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String AUTH_PATH_PREFIX = "/auth/";
     private static final String BEARER_PREFIX = "Bearer ";
 
-    private final JwtService jwtService;
-    private final TokenRevocationService tokenRevocationService;
+    private final IJwtService jwtService;
+    private final ITokenRevocationService tokenRevocationService;
     private final UserDetailsService userDetailsService;
     private final HandlerExceptionResolver handlerExceptionResolver;
 
     public JwtAuthenticationFilter(
-            JwtService jwtService,
-            TokenRevocationService tokenRevocationService,
+            IJwtService jwtService,
+            ITokenRevocationService tokenRevocationService,
             UserDetailsService userDetailsService,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver handlerExceptionResolver) {
         this.jwtService = jwtService;

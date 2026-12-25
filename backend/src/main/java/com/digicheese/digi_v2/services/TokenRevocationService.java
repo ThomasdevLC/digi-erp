@@ -8,20 +8,21 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 @Service
-public class TokenRevocationService {
+public class TokenRevocationService implements ITokenRevocationService {
 
     private static final Logger logger = LoggerFactory.getLogger(TokenRevocationService.class);
 
     private static final String KEY_PREFIX = "revoked-token:";
 
     private final StringRedisTemplate redisTemplate;
-    private final JwtService jwtService;
+    private final IJwtService jwtService;
 
-    public TokenRevocationService(StringRedisTemplate redisTemplate, JwtService jwtService) {
+    public TokenRevocationService(StringRedisTemplate redisTemplate, IJwtService jwtService) {
         this.redisTemplate = redisTemplate;
         this.jwtService = jwtService;
     }
 
+    @Override
     public void revoke(String token) {
         Duration remainingValidity = Duration.between(
                 Instant.now(), jwtService.extractExpiration(token).toInstant());
@@ -33,11 +34,12 @@ public class TokenRevocationService {
         redisTemplate.opsForValue().set(keyFor(token), "", remainingValidity);
     }
 
+    @Override
     public boolean isRevoked(String token) {
         try {
             return Boolean.TRUE.equals(redisTemplate.hasKey(keyFor(token)));
         } catch (Exception exception) {
-            logger.error("Redis injoignable, le jeton est refuse par precaution", exception);
+            logger.error("Redis injoignable, le jeton est refusé par précaution", exception);
             return true;
         }
     }

@@ -6,19 +6,19 @@ import jakarta.validation.constraints.Size;
 
 public class UserUpdateDTO {
 
-    @Size(max = 100, message = "Le prenom ne peut pas depasser 100 caracteres")
+    @Size(max = 100, message = "Le prénom ne peut pas dépasser 100 caractères")
     private String firstname;
 
-    @Size(max = 100, message = "Le nom ne peut pas depasser 100 caracteres")
+    @Size(max = 100, message = "Le nom ne peut pas dépasser 100 caractères")
     private String lastname;
 
-    @Email(message = " Adresse email invalide")
+    @Email(message = "L'email est mal formé")
     private String email;
 
-    @Size(min = 8, message = "Le mot de passe doit contenir au moins 8 caracteres")
+    @Size(min = 8, message = "Le mot de passe doit contenir au moins 8 caractères")
     @Pattern(
             regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).+$",
-            message = "Le mot de passe doit contenir une minuscule, une majuscule, un chiffre et un caractere special")
+            message = "Le mot de passe doit contenir une minuscule, une majuscule, un chiffre et un caractère spécial")
     private String password;
 
     public String getFirstname() {

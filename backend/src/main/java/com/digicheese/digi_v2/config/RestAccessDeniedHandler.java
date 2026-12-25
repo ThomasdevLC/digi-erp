@@ -30,7 +30,7 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
             HttpServletRequest request, HttpServletResponse response, AccessDeniedException accessDeniedException)
             throws IOException {
 
-        logger.warn("Acces refuse sur {} : {}", request.getRequestURI(), accessDeniedException.getMessage());
+        logger.warn("Accès refusé sur {} : {}", request.getRequestURI(), accessDeniedException.getMessage());
 
         response.setStatus(HttpStatus.FORBIDDEN.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -42,7 +42,7 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
                         Instant.now(),
                         HttpStatus.FORBIDDEN.value(),
                         HttpStatus.FORBIDDEN.getReasonPhrase(),
-                        "Acces refuse",
+                        "Accès refusé",
                         request.getRequestURI()));
     }
 }

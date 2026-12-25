@@ -5,8 +5,8 @@ import jakarta.validation.constraints.Size;
 
 public class RoleCreateDTO {
 
-    @NotBlank(message = "Le libelle du role est obligatoire")
-    @Size(max = 100, message = "Le libelle du role ne peut pas depasser 100 caracteres")
+    @NotBlank(message = "Le libellé du rôle est obligatoire")
+    @Size(max = 100, message = "Le libellé du rôle ne peut pas dépasser 100 caractères")
     private String roleLabel;
 
     public RoleCreateDTO() {}
