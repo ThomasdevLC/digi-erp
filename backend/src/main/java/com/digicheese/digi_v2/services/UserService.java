@@ -29,6 +29,11 @@ public class UserService implements IUserService {
     @Transactional
     public UserDTO createUser(UserCreateDTO dto) {
         User user = UserMapper.toEntity(dto);
+
+        if (userRepository.existsByEmail(user.getEmail())) {
+            throw new DuplicateResourceException("L'email " + user.getEmail() + " est déjà utilisé");
+        }
+
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
 
         User saved = userRepository.save(user);

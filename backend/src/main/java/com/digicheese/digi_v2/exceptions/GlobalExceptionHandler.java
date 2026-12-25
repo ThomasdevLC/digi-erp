@@ -9,6 +9,8 @@ import java.util.HashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -16,6 +18,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -34,6 +38,9 @@ public class GlobalExceptionHandler {
     private static final String ACCESS_DENIED = "Accès refusé";
     private static final String RESOURCE_NOT_FOUND = "Ressource introuvable";
     private static final String INVALID_REQUEST = "Requête invalide";
+    private static final String DATA_CONFLICT =
+            "Opération impossible : elle est en conflit avec des données existantes";
+    private static final String UNSUPPORTED_CONTENT_TYPE = "Type de contenu non supporté, utilisez application/json";
     private static final String INTERNAL_ERROR = "Une erreur interne est survenue";
 
     @ExceptionHandler(ExpiredJwtException.class)
@@ -105,6 +112,32 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, exception.getMessage(), request);
     }
 
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponseDTO> handleDataIntegrityViolation(
+            DataIntegrityViolationException exception, HttpServletRequest request) {
+        logger.warn(
+                "Contrainte de base de données violée sur {} : {}", request.getRequestURI(), exception.getMessage());
+        return build(HttpStatus.CONFLICT, DATA_CONFLICT, request);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponseDTO> handleMethodNotSupported(
+            HttpRequestMethodNotSupportedException exception, HttpServletRequest request) {
+        logger.warn("Méthode {} non supportée sur {}", exception.getMethod(), request.getRequestURI());
+        return build(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                exception.getHeaders(),
+                "Méthode " + exception.getMethod() + " non supportée pour cette adresse",
+                request);
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponseDTO> handleMediaTypeNotSupported(
+            HttpMediaTypeNotSupportedException exception, HttpServletRequest request) {
+        logger.warn("Type de contenu {} non supporté sur {}", exception.getContentType(), request.getRequestURI());
+        return build(HttpStatus.UNSUPPORTED_MEDIA_TYPE, exception.getHeaders(), UNSUPPORTED_CONTENT_TYPE, request);
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponseDTO> handleUnreadableBody(
             HttpMessageNotReadableException exception, HttpServletRequest request) {
@@ -131,7 +164,13 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<ErrorResponseDTO> build(HttpStatus status, String message, HttpServletRequest request) {
+        return build(status, HttpHeaders.EMPTY, message, request);
+    }
+
+    private ResponseEntity<ErrorResponseDTO> build(
+            HttpStatus status, HttpHeaders headers, String message, HttpServletRequest request) {
         return ResponseEntity.status(status)
+                .headers(headers)
                 .body(new ErrorResponseDTO(
                         Instant.now(), status.value(), status.getReasonPhrase(), message, request.getRequestURI()));
     }
