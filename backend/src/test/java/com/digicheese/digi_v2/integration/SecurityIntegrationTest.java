@@ -78,6 +78,66 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    void returnsTheProfileOfTheLoggedInUserOnly() throws Exception {
+        mockMvc.perform(get("/auth/me")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/auth/me").header(HttpHeaders.AUTHORIZATION, token("ADMIN@Example.com", ADMIN_PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(ADMIN_EMAIL))
+                .andExpect(jsonPath("$.roles[0]").value("ADMIN"));
+    }
+
+    @Test
+    void aDisabledAccountLosesItsAccessAtOnce() throws Exception {
+        String admin = token(ADMIN_EMAIL, ADMIN_PASSWORD);
+        String created = createUser(admin, "Paul@Example.com", "Secret-1")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value("paul@example.com"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String address = "/utilisateurs/" + JsonPath.read(created, "$.id");
+        String paul = token("paul@example.com", "Secret-1");
+        mockMvc.perform(get("/stocks").header(HttpHeaders.AUTHORIZATION, paul)).andExpect(status().isOk());
+        mockMvc.perform(get("/utilisateurs").header(HttpHeaders.AUTHORIZATION, paul))
+                .andExpect(status().isForbidden());
+
+        setActive(admin, address, false).andExpect(jsonPath("$.active").value(false));
+
+        mockMvc.perform(get("/stocks").header(HttpHeaders.AUTHORIZATION, paul)).andExpect(status().isUnauthorized());
+        login("paul@example.com", "Secret-1")
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Identifiants invalides"));
+
+        setActive(admin, address, true).andExpect(jsonPath("$.active").value(true));
+        login("paul@example.com", "Secret-1").andExpect(status().isOk());
+    }
+
+    @Test
+    void refusesAnEmailOnlyDifferingByCase() throws Exception {
+        createUser(token(ADMIN_EMAIL, ADMIN_PASSWORD), "ADMIN@example.com", "Secret-1")
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void refusesToDisableTheLastAdmin() throws Exception {
+        String admin = token(ADMIN_EMAIL, ADMIN_PASSWORD);
+        String profile = mockMvc.perform(get("/auth/me").header(HttpHeaders.AUTHORIZATION, admin))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        setActive(admin, "/utilisateurs/" + JsonPath.read(profile, "$.id"), false)
+                .andExpect(status().isConflict());
+    }
+
+    private ResultActions setActive(String token, String address, boolean active) throws Exception {
+        return mockMvc.perform(patch(address)
+                .header(HttpHeaders.AUTHORIZATION, token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"active\": " + active + "}"));
+    }
+
+    @Test
     void protectsSystemRoles() throws Exception {
         String token = token(ADMIN_EMAIL, ADMIN_PASSWORD);
         String role = mockMvc.perform(get("/roles/par-libelle")
@@ -124,7 +184,7 @@ class SecurityIntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"firstname": "New", "lastname": "User", "email": "%s", "password": "%s"}
+                        {"firstname": "New", "lastname": "User", "email": "%s", "password": "%s", "roles": ["OP_COLIS"]}
                         """.formatted(email, password)));
     }
 }

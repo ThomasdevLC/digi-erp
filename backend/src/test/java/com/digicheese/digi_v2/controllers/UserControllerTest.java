@@ -17,6 +17,8 @@ import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
 import com.digicheese.digi_v2.services.IUserService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
@@ -26,9 +28,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @WebMvcTest(UserController.class)
 class UserControllerTest extends ControllerTest {
 
-    private static final UserDTO JOHN = new UserDTO(1, "John", "Red", "john@example.com");
+    private static final UserDTO JOHN = new UserDTO(1, "John", "Red", "john@example.com", true, List.of("OP_COLIS"));
     private static final String VALID_USER = """
-            {"firstname": "John", "lastname": "Red", "email": "john@example.com", "password": "Secret-1"}
+            {"firstname": "John", "lastname": "Red", "email": "john@example.com", "password": "Secret-1",
+             "roles": ["OP_COLIS"]}
             """;
 
     @MockitoBean
@@ -44,20 +47,59 @@ class UserControllerTest extends ControllerTest {
 
     @Test
     @WithMockUser(roles = "OP_COLIS")
-    void letsOperatorsReadButNotWrite() throws Exception {
-        when(userService.getAllUsers()).thenReturn(List.of(JOHN));
-
-        mockMvc()
-                .perform(get("/utilisateurs"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].email").value("john@example.com"))
-                .andExpect(jsonPath("$[0].password").doesNotExist());
+    void isRestrictedToAdministrators() throws Exception {
+        mockMvc().perform(get("/utilisateurs")).andExpect(status().isForbidden());
+        mockMvc().perform(get("/utilisateurs/1")).andExpect(status().isForbidden());
         mockMvc()
                 .perform(post("/utilisateurs")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_USER))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("Accès refusé"));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void listsUsersWithTheirStatusAndRoles() throws Exception {
+        when(userService.getAllUsers()).thenReturn(List.of(JOHN));
+
+        mockMvc()
+                .perform(get("/utilisateurs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].active").value(true))
+                .andExpect(jsonPath("$[0].roles[0]").value("OP_COLIS"))
+                .andExpect(jsonPath("$[0].password").doesNotExist());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"72, 200", "73, 400"})
+    @WithMockUser(roles = "ADMIN")
+    void limitsPasswordsTo72Bytes(int bytes, int expectedStatus) throws Exception {
+        // "é" takes 2 bytes in UTF-8
+        String password = "Aa1-" + "é".repeat(34) + "x".repeat(bytes - 72);
+
+        mockMvc()
+                .perform(patch("/utilisateurs/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\": \"" + password + "\"}"))
+                .andExpect(status().is(expectedStatus));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void requiresAtLeastOneRole() throws Exception {
+        mockMvc()
+                .perform(post("/utilisateurs")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_USER.replace("\"OP_COLIS\"", "")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.roles").value("Au moins un rôle est obligatoire"));
+        mockMvc()
+                .perform(patch("/utilisateurs/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"roles\": []}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.roles").value("Au moins un rôle est obligatoire"));
     }
 
     @Test
