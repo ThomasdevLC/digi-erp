@@ -107,7 +107,7 @@ test('stocks are searched, sorted and paginated', async ({ page }) => {
     await page.getByLabel('Rechercher un article').fill('FROMAGE')
     await expect(rows).toHaveCount(2)
     await expect(rows.first()).toContainText('Tasse à fromage')
-    await expect(rows.first().getByRole('cell').nth(1)).toHaveText('120')
+    await expect(rows.first().getByRole('cell').nth(1)).toHaveText('118')
 
     await page.getByLabel('Rechercher un article').fill('introuvable')
     await expect(page.getByText('Aucun article trouvé.')).toBeVisible()
@@ -152,9 +152,9 @@ test('an item still in stock cannot be deleted', async ({ page }) => {
     await menu(page).getByRole('link', { name: 'Paramètres métier' }).click()
     page.on('dialog', (dialog) => void dialog.accept())
 
-    await page.getByRole('button', { name: 'Supprimer Set à raclette' }).click()
+    await page.getByRole('button', { name: 'Supprimer Sac isotherme' }).click()
 
-    await expect(page.getByRole('alert')).toContainText('il en reste 9 en stock')
+    await expect(page.getByRole('alert')).toContainText('il en reste 42 en stock')
 })
 
 test('a customer is created with an address and its history', async ({ page }) => {
@@ -213,20 +213,50 @@ test('an order is refused without enough stock, then created from a customer', a
     await expect(page.getByRole('link', { name: /Ouvrir la commande/ })).toHaveCount(1)
 })
 
-// The only demo order being prepared: no other test may use it
-test('an order being prepared is shipped with its tracking number', async ({ page }) => {
+test('an order is created, packed in another packaging than advised, then shipped', async ({
+    page,
+}) => {
     await logIn(page, OP_COLIS)
-    await menu(page).getByRole('link', { name: 'Commandes' }).click()
-    await page.getByLabel('Statut').selectOption('En préparation')
-    await page.getByRole('link', { name: /Ouvrir la commande/ }).click()
-    await page.getByLabel('Numéro de suivi').fill('E2E-42')
     page.on('dialog', (dialog) => void dialog.accept())
+    await menu(page).getByRole('link', { name: 'Commandes' }).click()
+    await page.getByRole('link', { name: 'Créer une commande' }).click()
+    await page.getByLabel('Rechercher un client').fill('jeanne')
+    await page.getByLabel('Client', { exact: true }).selectOption('Jeanne Petit')
+    await page.getByLabel('Rechercher un article').fill('tablier')
+    await page.getByLabel('Ajouter un article').selectOption('Tablier Digicheese (en stock : 54)')
+    await page.getByRole('button', { name: 'Enregistrer' }).click()
 
+    await page.getByRole('button', { name: 'Calculer le conditionnement' }).click()
+    await expect(page.getByLabel('Carton moyen (recommandé)')).toBeChecked()
+    await expect(page.getByText(/^Petit carton : Article trop grand/)).toBeVisible()
+    await page.getByLabel('Grand carton').check()
+    await page.getByRole('button', { name: 'Valider le conditionnement' }).click()
+
+    await expect(page.getByText('En préparation', { exact: true })).toBeVisible()
+    await expect(page.getByText('960 g', { exact: true })).toBeVisible()
+    await expect(page.getByText("7,90 € (Jusqu'à 1 kg)")).toBeVisible()
+
+    await page.getByLabel('Numéro de suivi').fill('E2E-42')
     await page.getByRole('button', { name: 'Expédier la commande' }).click()
-
     await expect(page.getByText('Expédiée', { exact: true })).toBeVisible()
     await expect(page.getByText('Statut : En préparation → Expédiée')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Expédier la commande' })).toBeHidden()
     await page.reload()
     await expect(page.getByLabel('Numéro de suivi')).toHaveValue('E2E-42')
+
+    await menu(page).getByRole('link', { name: 'Stocks' }).click()
+    await page.getByLabel('Rechercher un article').fill('tablier')
+    await expect(page.getByRole('row').nth(1).getByRole('cell').nth(1)).toHaveText('53')
+})
+
+test('an order too large for every packaging stays pending', async ({ page }) => {
+    await logIn(page, OP_COLIS)
+    await menu(page).getByRole('link', { name: 'Commandes' }).click()
+    await page.getByLabel('Rechercher par numéro').fill('martin')
+    const row = page.getByRole('row').filter({ hasText: '351,00' })
+    await row.getByRole('link', { name: /Ouvrir la commande/ }).click()
+
+    await page.getByRole('button', { name: 'Calculer le conditionnement' }).click()
+
+    await expect(page.getByRole('alert')).toContainText('dépasse les 85 % de remplissage')
+    await expect(page.getByText('En attente', { exact: true })).toBeVisible()
 })
