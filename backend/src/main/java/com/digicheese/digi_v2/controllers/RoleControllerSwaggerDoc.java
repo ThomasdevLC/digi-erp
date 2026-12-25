@@ -72,7 +72,7 @@ public interface RoleControllerSwaggerDoc {
 
     @Operation(summary = "Crée un rôle")
     @ApiResponse(
-            responseCode = "200",
+            responseCode = "201",
             description = "Rôle créé",
             content = @Content(schema = @Schema(implementation = RoleDTO.class)))
     @ApiResponse(

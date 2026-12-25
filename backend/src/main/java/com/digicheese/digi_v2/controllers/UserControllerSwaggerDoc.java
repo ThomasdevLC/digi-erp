@@ -72,7 +72,7 @@ public interface UserControllerSwaggerDoc {
 
     @Operation(summary = "Crée un utilisateur")
     @ApiResponse(
-            responseCode = "200",
+            responseCode = "201",
             description = "Utilisateur créé",
             content = @Content(schema = @Schema(implementation = UserDTO.class)))
     @ApiResponse(

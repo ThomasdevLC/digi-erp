@@ -57,7 +57,7 @@ class RoleControllerTest extends ControllerTest {
         mockMvc()
                 .perform(
                         post("/roles").contentType(MediaType.APPLICATION_JSON).content("{\"roleLabel\": \"AUDITEUR\"}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(4));
         mockMvc()
                 .perform(patch("/roles/4")

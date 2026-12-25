@@ -69,7 +69,7 @@ class UserControllerTest extends ControllerTest {
                 .perform(post("/utilisateurs")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_USER))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1));
     }
 

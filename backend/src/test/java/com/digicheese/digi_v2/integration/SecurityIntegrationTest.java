@@ -61,7 +61,7 @@ class SecurityIntegrationTest {
     void acceptsTheSamePasswordSpacesAtCreationAndUpdate() throws Exception {
         String token = token(ADMIN_EMAIL, ADMIN_PASSWORD);
         String created = createUser(token, "spaces@example.com", " Created-1 ")
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
