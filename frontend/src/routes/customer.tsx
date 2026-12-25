@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { createRoute, Link } from '@tanstack/react-router'
 import { CustomerForm } from '@/components/CustomerForm'
+import { CustomerOrders } from '@/components/CustomerOrders'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { HistoryTable } from '@/components/HistoryTable'
 import { useCustomer, useCustomerHistory, useDeleteCustomer } from '@/hooks/useCustomers'
 import { checkAccess } from '@/lib/access'
-import { formatDate } from '@/lib/format'
+import { formatAddress, formatDate } from '@/lib/format'
 import { CIVILITIES } from '@/schemas/customer.schema'
 import type { Customer } from '@/schemas/customer.schema'
 import { Route as authenticatedRoute } from './authenticated'
@@ -72,17 +73,7 @@ function CustomerDetail({ customer }: { customer: Customer }) {
                     <h2>Adresses</h2>
                     <ul>
                         {customer.addresses.map((address) => (
-                            <li key={address.id}>
-                                {[
-                                    `${address.streetNumber} ${address.streetName}`,
-                                    address.addition1,
-                                    address.addition2,
-                                    address.addition3,
-                                    `${address.postalCode} ${address.townName}`,
-                                ]
-                                    .filter(Boolean)
-                                    .join(', ')}
-                            </li>
+                            <li key={address.id}>{formatAddress(address)}</li>
                         ))}
                     </ul>
                     <button type="button" onClick={() => setEditing(true)}>
@@ -94,6 +85,7 @@ function CustomerDetail({ customer }: { customer: Customer }) {
                     {deletion.error && <ErrorAlert error={deletion.error} />}
                 </>
             )}
+            <CustomerOrders customerId={customer.id} />
             <h2>Historique</h2>
             {history.isPending && <p role="status">Chargement de l’historique…</p>}
             {history.isError && (

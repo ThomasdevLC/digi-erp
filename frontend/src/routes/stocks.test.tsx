@@ -5,9 +5,11 @@ import { mockApi, operator, renderApp } from '@/test/render-app'
 
 const cup = {
     id: 1,
+    itemId: 11,
     itemName: 'Tasse à fromage',
     quantity: 120,
     points: 40,
+    valueCents: 1290,
     weightGrams: 320,
     lengthMm: 110,
     widthMm: 90,

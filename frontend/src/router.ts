@@ -10,6 +10,9 @@ import { Route as customersRoute } from './routes/customers'
 import { Route as forbiddenRoute } from './routes/forbidden'
 import { Route as indexRoute } from './routes/index'
 import { Route as loginRoute } from './routes/login'
+import { Route as newOrderRoute } from './routes/new-order'
+import { Route as orderRoute } from './routes/order'
+import { Route as ordersRoute } from './routes/orders'
 import { Route as stocksRoute } from './routes/stocks'
 import { Route as usersRoute } from './routes/users'
 
@@ -20,6 +23,9 @@ const routeTree = rootRoute.addChildren([
         usersRoute,
         customersRoute,
         customerRoute,
+        ordersRoute,
+        newOrderRoute,
+        orderRoute,
         stocksRoute,
         businessSettingsRoute,
         forbiddenRoute,

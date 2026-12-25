@@ -2,9 +2,11 @@ import { z } from 'zod'
 
 export const stockSchema = z.object({
     id: z.number().int(),
+    itemId: z.number().int(),
     itemName: z.string(),
     quantity: z.number().int(),
     points: z.number().int(),
+    valueCents: z.number().int(),
     weightGrams: z.number().int(),
     lengthMm: z.number().int(),
     widthMm: z.number().int(),

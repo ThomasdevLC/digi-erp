@@ -4,7 +4,6 @@ import {
     deleteReference,
     fetchReferences,
     fetchSettings,
-    fetchTowns,
     saveReference,
     updateSetting,
 } from '@/api/reference.api'
@@ -15,13 +14,6 @@ export const useReferences = <T>(path: string, schema: z.ZodType<T>, search: Lis
         queryKey: ['references', path, search],
         queryFn: () => fetchReferences(path, schema, search),
         placeholderData: keepPreviousData,
-    })
-
-export const useTowns = (search: string) =>
-    useQuery({
-        queryKey: ['references', '/communes', 'picker', search],
-        queryFn: () => fetchTowns(search),
-        enabled: search !== '',
     })
 
 export const useSettings = () => useQuery({ queryKey: ['settings'], queryFn: fetchSettings })

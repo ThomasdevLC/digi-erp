@@ -8,6 +8,7 @@ export const PAGES = [
     { to: '/', label: 'Accueil', roles: null },
     { to: '/utilisateurs', label: 'Utilisateurs', roles: ['ADMIN'] },
     { to: '/clients', label: 'Clients', roles: ['ADMIN', 'OP_COLIS'] },
+    { to: '/commandes', label: 'Commandes', roles: ['ADMIN', 'OP_COLIS'] },
     { to: '/stocks', label: 'Stocks', roles: ALL_ROLES },
     { to: '/parametres-metier', label: 'Paramètres métier', roles: ['ADMIN'] },
 ] as const satisfies readonly { to: string; label: string; roles: readonly string[] | null }[]

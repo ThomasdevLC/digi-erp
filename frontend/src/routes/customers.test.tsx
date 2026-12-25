@@ -51,6 +51,7 @@ const replies = {
     'GET /clients/4': { body: customer },
     'GET /clients/4/historique': { body: history },
     'GET /communes': pageOf(town),
+    'GET /commandes': pageOf(),
 }
 
 test('creates a customer after choosing its town, then opens its page', async () => {
