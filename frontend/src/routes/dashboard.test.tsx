@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { admin, mockApi, operator, renderApp } from '@/test/render-app'
+import { admin, card, mockApi, operator, renderApp } from '@/test/render-app'
 
 const month = (name: string, createdOrders: number, shippedOrders: number) => ({
     month: name,
@@ -72,7 +72,6 @@ const delay = {
         },
     },
 }
-const card = async (name: string) => within(await screen.findByRole('region', { name }))
 
 // Half past midnight in Paris: the day before in UTC, and the first day of a month
 beforeEach(() => {

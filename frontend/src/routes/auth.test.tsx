@@ -87,6 +87,29 @@ describe('authentication', () => {
         expect(screen.queryByRole('link', { name: 'Utilisateurs' })).not.toBeInTheDocument()
     })
 
+    it.each([
+        ['/roles', 'Rôles', 'OP_COLIS'],
+        ['/roles', 'Rôles', 'OP_STOCK'],
+        ['/catalogue', 'Catalogue', 'OP_COLIS'],
+        ['/catalogue', 'Catalogue', 'OP_STOCK'],
+        ['/conditionnement', 'Conditionnement', 'OP_COLIS'],
+        ['/conditionnement', 'Conditionnement', 'OP_STOCK'],
+        ['/parametres-metier', 'Paramètres métier', 'OP_COLIS'],
+        ['/indicateurs', 'Indicateurs', 'OP_COLIS'],
+        ['/clients/4', 'Clients', 'OP_STOCK'],
+        ['/commandes/nouvelle', 'Commandes', 'OP_STOCK'],
+        ['/statistiques', 'Statistiques', 'OP_STOCK'],
+        ['/reapprovisionnement', 'Réapprovisionnement', 'OP_COLIS'],
+    ])('refuses %s and hides its link "%s" to %s', async (path, label, role) => {
+        mockApi({ 'GET /auth/me': { body: { ...operator, roles: [role] } } })
+        const router = renderApp(path)
+
+        expect(await screen.findByRole('heading', { name: 'Accès refusé' })).toBeVisible()
+        expect(router.state.location.pathname).toBe('/acces-refuse')
+        const menu = within(screen.getByRole('navigation', { name: 'Menu principal' }))
+        expect(menu.queryByRole('link', { name: label })).not.toBeInTheDocument()
+    })
+
     it('gives administrators the whole menu', async () => {
         mockApi({ 'GET /auth/me': { body: admin } })
         renderApp('/acces-refuse')

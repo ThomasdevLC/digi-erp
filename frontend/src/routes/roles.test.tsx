@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
-import { admin, answerDialog, mockApi, operator, renderApp } from '@/test/render-app'
+import { admin, answerDialog, card, mockApi, operator, renderApp } from '@/test/render-app'
 
 const role = (id: number, roleLabel: string) => ({ id, roleLabel })
 const roles = [role(1, 'ADMIN'), role(2, 'OP_COLIS'), role(3, 'OP_STOCK'), role(4, 'Stagiaire')]
@@ -13,7 +13,6 @@ const replies = {
         body: [admin, { ...operator, roles: ['OP_COLIS', 'Stagiaire'] }],
     },
 }
-const card = async (name: string) => within(await screen.findByRole('region', { name }))
 const sent = (requests: Request[], wanted: string) =>
     requests.filter(({ method }) => method === wanted)
 

@@ -1,18 +1,9 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
-import { answerDialog, mockApi, operator, renderApp } from '@/test/render-app'
+import { address, answerDialog, mockApi, operator, pageOf, renderApp } from '@/test/render-app'
 
 const date = '2026-01-01T10:00:00Z'
-const address = {
-    streetNumber: '1',
-    streetName: 'rue A',
-    addition1: null,
-    addition2: null,
-    addition3: null,
-    townName: 'Bourg',
-    postalCode: '01000',
-}
 const customer = {
     id: 4,
     civility: null,
@@ -71,9 +62,6 @@ const order = {
     updatedAt: date,
 }
 const ongoing = { ...order, status: 'ONGOING', processedAt: date }
-const pageOf = (...content: unknown[]) => ({
-    body: { content, totalElements: content.length, totalPages: 1 },
-})
 const replies = {
     'GET /auth/me': { body: operator },
     'GET /clients/4': { body: customer },
@@ -404,13 +392,4 @@ test('keeps the choice and shows the shortage when the stock is insufficient', a
 
     expect(await screen.findByRole('alert')).toHaveTextContent('disponible 0')
     expect(screen.getByLabelText('Petit carton (recommandé)')).toBeChecked()
-})
-
-test('is hidden from stock operators', async () => {
-    mockApi({ 'GET /auth/me': { body: { ...operator, roles: ['OP_STOCK'] } } })
-    renderApp('/commandes/nouvelle')
-
-    expect(await screen.findByRole('heading', { name: 'Accès refusé' })).toBeVisible()
-    const menu = screen.getByRole('navigation', { name: 'Menu principal' })
-    expect(within(menu).queryByRole('link', { name: 'Commandes' })).not.toBeInTheDocument()
 })

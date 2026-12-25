@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useAuthStore } from '@/store/auth.store'
 import { useInventoryDraftStore } from '@/store/inventory-draft.store'
-import { answerDialog, mockApi, operator, renderApp } from '@/test/render-app'
+import { answerDialog, mockApi, operator, pageOf, renderApp } from '@/test/render-app'
 
 const stock = (id: number, itemName: string, quantity: number) => ({
     id,
@@ -17,9 +17,6 @@ const stock = (id: number, itemName: string, quantity: number) => ({
     widthMm: 1,
     heightMm: 1,
     volumeMm3: 1,
-})
-const page = (content: unknown[]) => ({
-    body: { content, totalElements: content.length, totalPages: 1 },
 })
 const stockOperator = { ...operator, id: 3, roles: ['OP_STOCK'] }
 const profile = { 'GET /auth/me': { body: stockOperator } }
@@ -43,11 +40,11 @@ describe('new inventory', () => {
     it('sends the counted items only, a zero included', async () => {
         const requests = mockApi({
             ...profile,
-            'GET /stocks': page([
+            'GET /stocks': pageOf(
                 stock(1, 'Tasse', 12),
                 stock(2, 'Plateau', 5),
                 stock(3, 'Sac', 9),
-            ]),
+            ),
             'POST /inventaires': { status: 201, body: inventory },
             'GET /inventaires/7': { body: inventory },
         })
@@ -86,7 +83,7 @@ describe('new inventory', () => {
         let refuse = true
         const requests = mockApi({
             ...profile,
-            'GET /stocks': () => page([stock(1, 'Tasse', quantity), stock(2, 'Plateau', 5)]),
+            'GET /stocks': () => pageOf(stock(1, 'Tasse', quantity), stock(2, 'Plateau', 5)),
             'POST /inventaires': () => {
                 quantity = 10
                 return refuse
@@ -132,7 +129,7 @@ describe('new inventory', () => {
     })
 
     it('blocks an invalid quantity', async () => {
-        mockApi({ ...profile, 'GET /stocks': page([stock(1, 'Tasse', 12)]) })
+        mockApi({ ...profile, 'GET /stocks': pageOf(stock(1, 'Tasse', 12)) })
         renderApp('/inventaires/nouveau')
 
         const input = await screen.findByLabelText('Quantité comptée de Tasse')
@@ -145,7 +142,7 @@ describe('new inventory', () => {
     })
 
     it('erases the typing only after a confirmation', async () => {
-        mockApi({ ...profile, 'GET /stocks': page([stock(1, 'Tasse', 12)]) })
+        mockApi({ ...profile, 'GET /stocks': pageOf(stock(1, 'Tasse', 12)) })
         renderApp('/inventaires/nouveau')
         const input = await screen.findByLabelText('Quantité comptée de Tasse')
         await userEvent.type(input, '9')
@@ -164,7 +161,7 @@ describe('new inventory', () => {
         let user = stockOperator
         mockApi({
             'GET /auth/me': () => ({ body: user }),
-            'GET /stocks': page([stock(1, 'Tasse', 12)]),
+            'GET /stocks': pageOf(stock(1, 'Tasse', 12)),
             'POST /inventaires': { status: 401, body: { message: 'Session expirée' } },
         })
         const router = renderApp('/inventaires/nouveau')
@@ -190,9 +187,12 @@ describe('inventories', () => {
     it('lists the inventories', async () => {
         mockApi({
             ...profile,
-            'GET /inventaires': page([
-                { ...inventory, lines: undefined, itemCount: 12, gapCount: 3 },
-            ]),
+            'GET /inventaires': pageOf({
+                ...inventory,
+                lines: undefined,
+                itemCount: 12,
+                gapCount: 3,
+            }),
         })
         renderApp('/inventaires')
 
@@ -206,7 +206,7 @@ describe('inventories', () => {
         const message = 'Aucun article n’est enregistré'
         const requests = mockApi({
             ...profile,
-            'GET /inventaires': page([]),
+            'GET /inventaires': pageOf(),
             'GET /documents/feuille-de-comptage.pdf': { status: 422, body: { message } },
         })
         renderApp('/inventaires')
@@ -236,7 +236,7 @@ describe('stock correction', () => {
         const requests = mockApi({
             ...profile,
             'GET /stocks/1': () => ({ body: stock(1, 'Tasse', quantity) }),
-            'GET /stocks/1/mouvements': page([movement]),
+            'GET /stocks/1/mouvements': pageOf(movement),
             'PUT /stocks/1/quantite': () => {
                 quantity = refuse ? 10 : 9
                 return refuse
@@ -265,7 +265,7 @@ describe('stock correction', () => {
     it('is hidden from parcel operators', async () => {
         mockApi({
             'GET /auth/me': { body: operator },
-            'GET /stocks': page([stock(1, 'Tasse', 12)]),
+            'GET /stocks': pageOf(stock(1, 'Tasse', 12)),
         })
         const router = renderApp('/stocks')
         expect(await screen.findByRole('cell', { name: 'Tasse' })).toBeVisible()

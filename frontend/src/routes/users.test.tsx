@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { admin, answerDialog, mockApi, operator, renderApp } from '@/test/render-app'
+import { admin, answerDialog, card, mockApi, operator, renderApp } from '@/test/render-app'
 
 const api = {
     'GET /auth/me': { body: admin },
@@ -38,7 +38,6 @@ describe('users page', () => {
         mockApi({ ...api, 'GET /utilisateurs': { body: [admin, ...others] } })
         renderApp('/utilisateurs')
 
-        const card = async (name: string) => within(await screen.findByRole('region', { name }))
         expect((await card('Total utilisateurs')).getByText('11')).toBeVisible()
         expect((await card('Administrateurs')).getByText('1')).toBeVisible()
         expect((await card('Opérateurs colis')).getByText('10')).toBeVisible()

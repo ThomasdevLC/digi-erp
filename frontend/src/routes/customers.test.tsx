@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
-import { answerDialog, mockApi, operator, renderApp } from '@/test/render-app'
+import { address, answerDialog, mockApi, operator, pageOf, renderApp } from '@/test/render-app'
 
 const town = {
     id: 7,
@@ -17,19 +17,7 @@ const customer = {
     firstname: 'Alix',
     email: null,
     phone: null,
-    addresses: [
-        {
-            id: 9,
-            streetNumber: '1',
-            streetName: 'rue A',
-            addition1: null,
-            addition2: null,
-            addition3: null,
-            townId: 7,
-            townName: 'Bourg',
-            postalCode: '01000',
-        },
-    ],
+    addresses: [{ ...address, id: 9, townId: 7 }],
     updatedBy: 'anna@example.com',
     updatedAt: '2026-01-01T10:00:00Z',
 }
@@ -42,9 +30,6 @@ const history = [
         detail: 'Fiche client créée',
     },
 ]
-const pageOf = (...content: unknown[]) => ({
-    body: { content, totalElements: content.length, totalPages: 1 },
-})
 const replies = {
     'GET /auth/me': { body: operator },
     'GET /clients': pageOf(customer),
@@ -176,13 +161,4 @@ test('searches and sorts customers', async () => {
         expect(searchParams.get('search')).toBe('dur')
         expect(searchParams.get('sort')).toBe('EMAIL')
     })
-})
-
-test('is hidden from stock operators', async () => {
-    mockApi({ 'GET /auth/me': { body: { ...operator, roles: ['OP_STOCK'] } } })
-    renderApp('/clients/4')
-
-    expect(await screen.findByRole('heading', { name: 'Accès refusé' })).toBeVisible()
-    const menu = screen.getByRole('navigation', { name: 'Menu principal' })
-    expect(within(menu).queryByRole('link', { name: 'Clients' })).not.toBeInTheDocument()
 })

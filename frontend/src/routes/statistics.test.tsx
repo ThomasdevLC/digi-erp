@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { toParisDay } from '@/lib/format'
-import { admin, mockApi, operator, renderApp } from '@/test/render-app'
+import { admin, mockApi, renderApp } from '@/test/render-app'
 
 const activity = {
     createdOrders: 12,
@@ -68,11 +68,4 @@ it('explains an invalid period next to its field, without old figures', async ()
     )
     expect(lastPeriod(requests)).toEqual({ start: '2026-01-01', end: '2025-01-01' })
     expect(screen.queryByText('Commandes créées')).not.toBeInTheDocument()
-})
-
-it('is restricted to administrators', async () => {
-    mockApi({ 'GET /auth/me': { body: operator } })
-    const router = renderApp('/indicateurs')
-
-    await waitFor(() => expect(router.state.location.pathname).toBe('/acces-refuse'))
 })
