@@ -11,6 +11,8 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     boolean existsByEmail(String email);
 
+    boolean existsByActiveTrueAndRolesRoleLabelAndIdNot(String roleLabel, Integer id);
+
     boolean existsByRolesRoleLabel(String roleLabel);
 
     List<User> findAll();

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.digicheese.digi_v2.dtos.RoleCreateDTO;
 import com.digicheese.digi_v2.dtos.RoleUpdateDTO;
+import com.digicheese.digi_v2.exceptions.BusinessConflictException;
 import com.digicheese.digi_v2.exceptions.DuplicateResourceException;
 import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
 import com.digicheese.digi_v2.exceptions.SystemRoleException;
@@ -87,13 +88,24 @@ class RoleServiceTest {
     void deletesAnotherRoleAndRemovesItFromItsUsers() {
         Role role = existingRole(4, "AUDITEUR");
         User user = new User(1, "Red", "John", "hash", "john@example.com");
-        user.setRoles(new HashSet<>(Set.of(role)));
+        user.setRoles(new HashSet<>(Set.of(role, new Role(2, "OP_COLIS"))));
         role.setUsers(Set.of(user));
 
         roleService.deleteRole(4);
 
-        assertThat(user.getRoles()).isEmpty();
+        assertThat(user.getRoles()).extracting(Role::getRoleLabel).containsExactly("OP_COLIS");
         verify(roleRepository).delete(role);
+    }
+
+    @Test
+    void refusesToDeleteTheOnlyRoleOfAUser() {
+        Role role = existingRole(4, "AUDITEUR");
+        User user = new User(1, "Red", "John", "hash", "john@example.com");
+        user.setRoles(Set.of(role));
+        role.setUsers(Set.of(user));
+
+        assertThatThrownBy(() -> roleService.deleteRole(4)).isInstanceOf(BusinessConflictException.class);
+        verify(roleRepository, never()).delete(any());
     }
 
     @Test

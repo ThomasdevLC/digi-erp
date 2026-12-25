@@ -2,6 +2,8 @@ package com.digicheese.digi_v2.services;
 
 import com.digicheese.digi_v2.dtos.LoginRequestDTO;
 import com.digicheese.digi_v2.dtos.LoginResponseDTO;
+import com.digicheese.digi_v2.dtos.UserDTO;
+import com.digicheese.digi_v2.mappers.UserMapper;
 import com.digicheese.digi_v2.models.User;
 import com.digicheese.digi_v2.repositories.UserRepository;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -36,10 +38,18 @@ public class AuthenticationService implements IAuthenticationService {
                 new UsernamePasswordAuthenticationToken(loginRequest.getEmail(), loginRequest.getPassword()));
 
         User user = userRepository
-                .findByEmail(loginRequest.getEmail())
+                .findByEmail(User.normalizeEmail(loginRequest.getEmail()))
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur non reconnu"));
 
         return new LoginResponseDTO(jwtService.generateToken(user), jwtService.getExpirationTime());
+    }
+
+    @Override
+    public UserDTO getProfile(String email) {
+        return userRepository
+                .findByEmail(email)
+                .map(UserMapper::toDTO)
+                .orElseThrow(() -> new UsernameNotFoundException("Utilisateur non reconnu"));
     }
 
     @Override

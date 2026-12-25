@@ -1,0 +1,46 @@
+package com.digicheese.digi_v2.seeds;
+
+import com.digicheese.digi_v2.models.Item;
+import com.digicheese.digi_v2.models.Stock;
+import com.digicheese.digi_v2.repositories.ItemRepository;
+import com.digicheese.digi_v2.repositories.StockRepository;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
+
+@Component
+@Profile("dev")
+public class StockSeeder implements CommandLineRunner {
+
+    private final ItemRepository itemRepository;
+    private final StockRepository stockRepository;
+
+    public StockSeeder(ItemRepository itemRepository, StockRepository stockRepository) {
+        this.itemRepository = itemRepository;
+        this.stockRepository = stockRepository;
+    }
+
+    @Override
+    public void run(String... args) {
+        if (itemRepository.count() > 0) {
+            return;
+        }
+
+        create(new Item("Tasse à fromage", 320, 110, 90, 95, 40), 120);
+        create(new Item("Planche à découper", 850, 350, 220, 20, 120), 35);
+        create(new Item("Couteau à fromage", 140, 240, 35, 25, 60), 80);
+        create(new Item("Plateau en ardoise", 1200, 400, 300, 8, 150), 18);
+        create(new Item("Cloche en verre", 980, 220, 220, 180, 200), 6);
+        create(new Item("Tablier Digicheese", 210, 300, 250, 30, 80), 54);
+        create(new Item("Porte-clés vache", 25, 60, 40, 10, 10), 400);
+        create(new Item("Magnet comté", 15, 70, 50, 5, 8), 250);
+        create(new Item("Sac isotherme", 260, 380, 300, 40, 70), 42);
+        create(new Item("Livre de recettes", 640, 260, 200, 22, 110), 0);
+        create(new Item("Set à raclette", 1500, 320, 240, 120, 250), 9);
+        create(new Item("Torchon à carreaux", 90, 250, 180, 15, 30), 150);
+    }
+
+    private void create(Item item, int quantity) {
+        stockRepository.save(new Stock(itemRepository.save(item), quantity));
+    }
+}

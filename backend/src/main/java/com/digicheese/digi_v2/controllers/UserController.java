@@ -6,6 +6,7 @@ import com.digicheese.digi_v2.dtos.UserUpdateDTO;
 import com.digicheese.digi_v2.services.IUserService;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -16,11 +17,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
  * REST controller for user accounts, available on /utilisateurs.
- * Every authenticated role can read, only administrators can write.
+ * Restricted to administrators, including reading.
  */
 @RestController
 @RequestMapping("/utilisateurs")
@@ -39,7 +41,7 @@ public class UserController implements UserControllerSwaggerDoc {
      */
     @Override
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'OP_COLIS', 'OP_STOCK')")
+    @PreAuthorize("hasRole('ADMIN')")
     public List<UserDTO> getUsers() {
         return userService.getAllUsers();
     }
@@ -52,7 +54,7 @@ public class UserController implements UserControllerSwaggerDoc {
      */
     @Override
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OP_COLIS', 'OP_STOCK')")
+    @PreAuthorize("hasRole('ADMIN')")
     public UserDTO getById(@PathVariable Integer id) {
         return userService.getById(id);
     }
@@ -65,7 +67,7 @@ public class UserController implements UserControllerSwaggerDoc {
      */
     @Override
     @GetMapping("/par-email")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OP_COLIS', 'OP_STOCK')")
+    @PreAuthorize("hasRole('ADMIN')")
     public UserDTO getByEmail(@RequestParam String email) {
         return userService.getByEmail(email);
     }
@@ -78,13 +80,14 @@ public class UserController implements UserControllerSwaggerDoc {
      */
     @Override
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
     public UserDTO createUser(@Valid @RequestBody UserCreateDTO dto) {
         return userService.createUser(dto);
     }
 
     /**
-     * Updates the provided fields of a user.
+     * Updates the provided fields of a user, including its roles and its activation.
      *
      * @param id identifier of the user
      * @param dto fields to update

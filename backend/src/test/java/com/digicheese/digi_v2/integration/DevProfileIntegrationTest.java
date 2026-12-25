@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.digicheese.digi_v2.models.User;
+import com.digicheese.digi_v2.repositories.StockRepository;
 import com.digicheese.digi_v2.repositories.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,11 +23,19 @@ class DevProfileIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private StockRepository stockRepository;
+
     @Test
     void seedsOnlyTheDemoUsers() {
         assertThat(userRepository.findAll())
                 .extracting(User::getEmail)
                 .containsExactlyInAnyOrder("john@test.com", "anna@test.com", "mike@test.com");
+    }
+
+    @Test
+    void seedsDemoStocks() {
+        assertThat(stockRepository.count()).isEqualTo(12);
     }
 
     @Test

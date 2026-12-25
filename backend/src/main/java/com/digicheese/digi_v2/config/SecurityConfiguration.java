@@ -49,7 +49,8 @@ public class SecurityConfiguration {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(request -> {
-                    request.requestMatchers("/auth/**", "/error").permitAll();
+                    request.requestMatchers("/auth/login", "/auth/logout", "/error")
+                            .permitAll();
                     if (apiDocsEnabled) {
                         request.requestMatchers(API_DOCS_PATHS).permitAll();
                     }

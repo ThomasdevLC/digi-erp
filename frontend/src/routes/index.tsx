@@ -1,8 +1,8 @@
 import { createRoute } from '@tanstack/react-router'
-import { Route as rootRoute } from './__root'
+import { Route as authenticatedRoute } from './authenticated'
 
 export const Route = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => authenticatedRoute,
     path: '/',
     component: () => <h1>Accueil Digicheese</h1>,
 })

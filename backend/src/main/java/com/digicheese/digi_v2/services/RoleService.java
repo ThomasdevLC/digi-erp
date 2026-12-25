@@ -3,6 +3,7 @@ package com.digicheese.digi_v2.services;
 import com.digicheese.digi_v2.dtos.RoleCreateDTO;
 import com.digicheese.digi_v2.dtos.RoleDTO;
 import com.digicheese.digi_v2.dtos.RoleUpdateDTO;
+import com.digicheese.digi_v2.exceptions.BusinessConflictException;
 import com.digicheese.digi_v2.exceptions.DuplicateResourceException;
 import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
 import com.digicheese.digi_v2.exceptions.SystemRoleException;
@@ -114,6 +115,11 @@ public class RoleService implements IRoleService {
         }
 
         Set<User> users = new HashSet<>(role.getUsers());
+
+        if (users.stream().anyMatch(user -> user.getRoles().size() == 1)) {
+            throw new BusinessConflictException("Le rôle " + role.getRoleLabel()
+                    + " ne peut pas être supprimé : des utilisateurs n'ont que ce rôle");
+        }
 
         for (User user : users) {
             user.getRoles().remove(role);

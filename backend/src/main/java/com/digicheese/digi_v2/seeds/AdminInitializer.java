@@ -53,7 +53,7 @@ public class AdminInitializer implements CommandLineRunner {
         checkVariable("ADMIN_EMAIL", "email", email);
         checkVariable("ADMIN_PASSWORD", "password", password);
 
-        if (userRepository.existsByEmail(email)) {
+        if (userRepository.existsByEmail(User.normalizeEmail(email))) {
             throw new IllegalStateException(
                     "ADMIN_EMAIL correspond à un utilisateur existant qui n'est pas administrateur");
         }

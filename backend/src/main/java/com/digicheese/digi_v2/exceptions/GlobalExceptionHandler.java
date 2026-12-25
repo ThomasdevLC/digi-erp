@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -56,7 +57,7 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.UNAUTHORIZED, AUTHENTICATION_REQUIRED, request);
     }
 
-    @ExceptionHandler({BadCredentialsException.class, UsernameNotFoundException.class})
+    @ExceptionHandler({BadCredentialsException.class, DisabledException.class, UsernameNotFoundException.class})
     public ResponseEntity<ErrorResponseDTO> handleBadCredentials(
             AuthenticationException exception, HttpServletRequest request) {
         logger.warn("Échec d'authentification sur {} : {}", request.getRequestURI(), exception.getMessage());
@@ -84,7 +85,9 @@ public class GlobalExceptionHandler {
         exception
                 .getBindingResult()
                 .getFieldErrors()
-                .forEach(fieldError -> fieldErrors.put(fieldError.getField(), fieldError.getDefaultMessage()));
+                .forEach(fieldError -> fieldErrors.put(
+                        fieldError.getField(),
+                        fieldError.isBindingFailure() ? "Valeur invalide" : fieldError.getDefaultMessage()));
 
         logger.warn("Validation échouée sur {} : {}", request.getRequestURI(), fieldErrors);
 
@@ -105,10 +108,17 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.NOT_FOUND, exception.getMessage(), request);
     }
 
-    @ExceptionHandler({DuplicateResourceException.class, SystemRoleException.class})
+    @ExceptionHandler({DuplicateResourceException.class, BusinessConflictException.class, SystemRoleException.class})
     public ResponseEntity<ErrorResponseDTO> handleConflict(RuntimeException exception, HttpServletRequest request) {
         logger.warn("Conflit de ressource sur {} : {}", request.getRequestURI(), exception.getMessage());
         return build(HttpStatus.CONFLICT, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<ErrorResponseDTO> handleBusinessRule(
+            BusinessRuleException exception, HttpServletRequest request) {
+        logger.warn("Règle métier non respectée sur {} : {}", request.getRequestURI(), exception.getMessage());
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, exception.getMessage(), request);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

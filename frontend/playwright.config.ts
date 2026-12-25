@@ -1,7 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const PORT = 4173
-
+// Runs against the real stack started by "./check.sh e2e"
 export default defineConfig({
     testDir: './e2e',
     fullyParallel: true,
@@ -10,12 +9,7 @@ export default defineConfig({
     use: {
         ...devices['Desktop Chrome'],
         channel: 'chrome',
-        baseURL: `http://localhost:${PORT}`,
+        baseURL: process.env.E2E_BASE_URL,
         trace: 'retain-on-failure',
-    },
-    webServer: {
-        command: `npm run preview -- --port ${PORT} --strictPort`,
-        url: `http://localhost:${PORT}`,
-        reuseExistingServer: false,
     },
 })

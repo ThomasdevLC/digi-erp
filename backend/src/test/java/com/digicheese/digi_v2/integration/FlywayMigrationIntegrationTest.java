@@ -1,10 +1,12 @@
 package com.digicheese.digi_v2.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Properties;
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.FlywayException;
 import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.PropertiesLoaderUtils;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
@@ -47,7 +50,7 @@ class FlywayMigrationIntegrationTest {
     void createsTheSchemaAndTheSystemRolesOnAnEmptyDatabase() throws Exception {
         migrate();
 
-        assertThat(appliedMigrations()).containsExactly("1:SQL", "2:SQL");
+        assertThat(appliedMigrations()).containsExactly("1:SQL", "2:SQL", "3:SQL", "4:SQL");
         assertThat(roleLabels()).containsExactly("ADMIN", "OP_COLIS", "OP_STOCK");
         assertThat(count("users")).isZero();
     }
@@ -58,7 +61,7 @@ class FlywayMigrationIntegrationTest {
 
         migrate();
 
-        assertThat(appliedMigrations()).containsExactly("1:BASELINE", "2:SQL");
+        assertThat(appliedMigrations()).containsExactly("1:BASELINE", "2:SQL", "3:SQL", "4:SQL");
         assertThat(roleLabels()).containsExactly("ADMIN", "OP_COLIS", "AUDITEUR", "OP_STOCK");
         assertThat(jdbcTemplate.queryForList("SELECT email || ':' || password FROM users ORDER BY id", String.class))
                 .containsExactly("alice@example.com:hash-alice", "bob@example.com:hash-bob");
@@ -73,17 +76,60 @@ class FlywayMigrationIntegrationTest {
         List<String> legacySchema = describeSchema();
         emptyDatabase();
 
-        migrate();
+        migrate("1");
 
         assertThat(legacySchema).isNotEmpty();
         assertThat(describeSchema()).containsExactlyElementsOf(legacySchema);
     }
 
+    @Test
+    void lowercasesExistingEmailsAndKeepsAccountsActive() throws Exception {
+        runScripts("db/legacy-schema.sql");
+        jdbcTemplate.execute("INSERT INTO users (email) VALUES ('Alice@Example.com')");
+
+        migrate();
+
+        assertThat(jdbcTemplate.queryForList("SELECT email || ':' || active FROM users", String.class))
+                .containsExactly("alice@example.com:true");
+        assertThatThrownBy(() -> jdbcTemplate.execute("INSERT INTO users (email) VALUES ('ALICE@example.com')"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void stopsWithoutChangingAnythingWhenTwoEmailsOnlyDifferByCase() throws Exception {
+        runScripts("db/legacy-schema.sql");
+        jdbcTemplate.execute("INSERT INTO users (email) VALUES ('Bob@Example.com'), ('Al@x.fr'), ('bob@example.com')");
+
+        assertThatThrownBy(this::migrate)
+                .isInstanceOf(FlywayException.class)
+                .hasMessageContaining("Bob@Example.com (id 1), bob@example.com (id 3)");
+
+        assertThat(appliedMigrations()).containsExactly("1:BASELINE", "2:SQL");
+        assertThat(jdbcTemplate.queryForList("SELECT email FROM users ORDER BY id", String.class))
+                .containsExactly("Bob@Example.com", "Al@x.fr", "bob@example.com");
+    }
+
+    @Test
+    void refusesANegativeStock() throws Exception {
+        migrate();
+        jdbcTemplate.execute("INSERT INTO items (name, weight_grams, length_mm, width_mm, height_mm, points)"
+                + " VALUES ('Tasse', 1, 1, 1, 1, 0)");
+
+        assertThatThrownBy(() -> jdbcTemplate.execute("INSERT INTO stocks (item_id, quantity) VALUES (1, -1)"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("stocks_quantity_not_negative");
+    }
+
     private void migrate() throws Exception {
+        migrate("latest");
+    }
+
+    private void migrate(String target) throws Exception {
         Properties applicationProperties =
                 PropertiesLoaderUtils.loadProperties(new ClassPathResource("application.properties"));
         FluentConfiguration configuration = Flyway.configure()
                 .dataSource(dataSource)
+                .target(target)
                 .baselineOnMigrate(
                         Boolean.parseBoolean(applicationProperties.getProperty("spring.flyway.baseline-on-migrate")))
                 .baselineVersion(applicationProperties.getProperty("spring.flyway.baseline-version"));

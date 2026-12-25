@@ -1,5 +1,6 @@
 package com.digicheese.digi_v2.config;
 
+import com.digicheese.digi_v2.models.User;
 import com.digicheese.digi_v2.repositories.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,7 +25,7 @@ public class ApplicationConfiguration {
     @Bean
     UserDetailsService userDetailsService() {
         return username -> userRepository
-                .findByEmail(username)
+                .findByEmail(User.normalizeEmail(username))
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur non reconnu"));
     }
 
