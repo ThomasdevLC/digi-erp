@@ -9,6 +9,9 @@ for (const { role, account, links } of [
         links: [
             'Tableau de bord',
             'Utilisateurs',
+            'Rôles',
+            'Catalogue',
+            'Conditionnement',
             'Paramètres métier',
             'Indicateurs',
             'Clients',
@@ -78,6 +81,7 @@ test('an account is created, then disabled while in use', async ({ page, browser
     await expect(menu(userPage)).toBeVisible()
 
     await page.getByRole('button', { name: `Désactiver ${account.email}` }).click()
+    await confirm(page)
     await expect(row).toContainText('Désactivé')
 
     await menu(userPage).getByRole('link', { name: 'Stocks' }).click()
@@ -91,6 +95,7 @@ test('the last administrator cannot be disabled', async ({ page }) => {
     await menu(page).getByRole('link', { name: 'Utilisateurs' }).click()
 
     await page.getByRole('button', { name: `Désactiver ${ADMIN.email}` }).click()
+    await confirm(page)
 
     await expect(page.getByRole('alert')).toContainText('dernier administrateur actif')
 })
@@ -122,16 +127,16 @@ test('stocks are searched, sorted and paginated', async ({ page }) => {
 test('an item is created, found in the stocks, updated and deleted', async ({ page }) => {
     const name = `Article ${Date.now()}`
     await logIn(page, ADMIN)
-    await menu(page).getByRole('link', { name: 'Paramètres métier' }).click()
-    await page.getByRole('button', { name: 'Créer un article' }).click()
+    await menu(page).getByRole('link', { name: 'Catalogue' }).click()
+    await page.getByRole('button', { name: 'Ajouter un article' }).click()
     await page.getByLabel('Nom', { exact: true }).fill(name)
     await page.getByLabel('Poids (g)').fill('250')
     await page.getByLabel('Longueur (mm)').fill('100')
     await page.getByLabel('Largeur (mm)').fill('50')
     await page.getByLabel('Hauteur (mm)').fill('20')
-    await page.getByLabel('Points').fill('15')
+    await page.getByLabel('Points', { exact: true }).fill('15')
     await page.getByLabel('Valeur (€)').fill('12,90')
-    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await page.getByRole('button', { name: 'Valider' }).click()
     await page.getByLabel('Rechercher un article').fill(name)
     const row = page.getByRole('row').filter({ hasText: name })
     await expect(row).toContainText('12,90 €')
@@ -141,11 +146,11 @@ test('an item is created, found in the stocks, updated and deleted', async ({ pa
     await page.getByLabel('Rechercher un article').fill(name)
     await expect(row.getByRole('cell').nth(1)).toHaveText('0')
 
-    await menu(page).getByRole('link', { name: 'Paramètres métier' }).click()
+    await menu(page).getByRole('link', { name: 'Catalogue' }).click()
     await page.getByLabel('Rechercher un article').fill(name)
     await page.getByRole('button', { name: `Modifier ${name}` }).click()
     await page.getByLabel('Valeur (€)').fill('9,5')
-    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await page.getByRole('button', { name: 'Valider' }).click()
     await expect(row).toContainText('9,50 €')
 
     await page.getByRole('button', { name: `Supprimer ${name}` }).click()
@@ -153,9 +158,34 @@ test('an item is created, found in the stocks, updated and deleted', async ({ pa
     await expect(page.getByText('Aucun résultat.')).toBeVisible()
 })
 
+test('a role is created, renamed and deleted, unlike the system roles', async ({ page }) => {
+    const name = `Rôle ${Date.now()}`
+    await logIn(page, ADMIN)
+    await menu(page).getByRole('link', { name: 'Rôles' }).click()
+    await expect(page.getByRole('row').filter({ hasText: 'Rôle système' })).toHaveCount(3)
+
+    await page.getByRole('button', { name: 'Ajouter un rôle' }).click()
+    await page.getByLabel('Libellé du rôle').fill('ADMIN')
+    await page.getByRole('button', { name: 'Valider' }).click()
+    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('existe déjà')
+    await page.getByLabel('Libellé du rôle').fill(name)
+    await page.getByRole('button', { name: 'Valider' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
+    await page.getByRole('button', { name: `Modifier ${name}` }).click()
+    await page.getByLabel('Libellé du rôle').fill(`${name} bis`)
+    await page.getByRole('button', { name: 'Valider' }).click()
+    const row = page.getByRole('row').filter({ hasText: `${name} bis` })
+    await expect(row).toContainText('0 utilisateur')
+
+    await row.getByRole('button', { name: /^Supprimer/ }).click()
+    await confirm(page)
+    await expect(row).toHaveCount(0)
+})
+
 test('a confirmation is dismissed with Escape, which gives the focus back', async ({ page }) => {
     await logIn(page, ADMIN)
-    await menu(page).getByRole('link', { name: 'Paramètres métier' }).click()
+    await menu(page).getByRole('link', { name: 'Catalogue' }).click()
     const button = page.getByRole('button', { name: 'Supprimer Sac isotherme' })
     await button.click()
     await expect(page.getByRole('dialog').getByRole('button', { name: 'Revenir' })).toBeFocused()
@@ -193,7 +223,7 @@ test('the dashboard shows each role its own figures', async ({ page }) => {
 
 test('an item still in stock cannot be deleted', async ({ page }) => {
     await logIn(page, ADMIN)
-    await menu(page).getByRole('link', { name: 'Paramètres métier' }).click()
+    await menu(page).getByRole('link', { name: 'Catalogue' }).click()
 
     await page.getByRole('button', { name: 'Supprimer Sac isotherme' }).click()
     await confirm(page)
