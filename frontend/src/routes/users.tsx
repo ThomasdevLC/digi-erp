@@ -1,40 +1,90 @@
+import { useState } from 'react'
 import { createRoute } from '@tanstack/react-router'
-import { Route as rootRoute } from './__root'
-import { getUsersQueryOptions, useUsers } from '@/hooks/useUsers'
-import { useUIStore } from '@/store/ui.store'
+import { ErrorAlert } from '@/components/ErrorAlert'
 import { UserForm } from '@/components/UserForm'
+import { useUpdateUser, useUsers } from '@/hooks/useUsers'
+import { checkAccess } from '@/lib/access'
+import type { User } from '@/schemas/user.schema'
+import { Route as authenticatedRoute } from './authenticated'
 
 export const Route = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/users',
-    loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(getUsersQueryOptions()),
+    getParentRoute: () => authenticatedRoute,
+    path: '/utilisateurs',
+    beforeLoad: ({ context }) => checkAccess(context.user, '/utilisateurs'),
     component: UsersPage,
 })
 
 function UsersPage() {
-    const { data: users, isLoading, isError } = useUsers()
-    const { isCreateUserModalOpen, openCreateUserModal, closeCreateUserModal } = useUIStore()
-
-    if (isLoading) return <p>Chargement...</p>
-    if (isError) return <p>Erreur lors du chargement.</p>
+    const users = useUsers()
+    const updateUser = useUpdateUser()
+    const [edited, setEdited] = useState<User | 'new' | null>(null)
 
     return (
-        <div>
+        <>
             <h1>Utilisateurs</h1>
-            <button onClick={openCreateUserModal}>+ Créer un utilisateur</button>
-            <ul>
-                {users?.map((user) => (
-                    <li key={user.id}>
-                        {user.firstname} {user.lastname} — {user.email}
-                    </li>
-                ))}
-            </ul>
-            {isCreateUserModalOpen && (
-                <div role="dialog">
-                    <button onClick={closeCreateUserModal}>✕ Fermer</button>
-                    <UserForm />
-                </div>
+            <button type="button" onClick={() => setEdited('new')}>
+                Créer un utilisateur
+            </button>
+            {edited && (
+                <UserForm
+                    key={edited === 'new' ? 'new' : edited.id}
+                    user={edited === 'new' ? undefined : edited}
+                    onClose={() => setEdited(null)}
+                />
             )}
-        </div>
+            {updateUser.error && <ErrorAlert error={updateUser.error} />}
+            {users.isPending && <p role="status">Chargement…</p>}
+            {users.isError && (
+                <ErrorAlert error={users.error} onRetry={() => void users.refetch()} />
+            )}
+            {users.data && (
+                <table>
+                    <caption>Comptes utilisateurs</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Nom</th>
+                            <th scope="col">Email</th>
+                            <th scope="col">Rôles</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {users.data.map((user) => (
+                            <tr key={user.id}>
+                                <td>
+                                    {user.firstname} {user.lastname}
+                                </td>
+                                <td>{user.email}</td>
+                                <td>{user.roles.join(', ')}</td>
+                                <td>{user.active ? 'Actif' : 'Désactivé'}</td>
+                                <td>
+                                    <button
+                                        type="button"
+                                        aria-label={`Modifier ${user.email}`}
+                                        onClick={() => setEdited(user)}
+                                    >
+                                        Modifier
+                                    </button>
+                                    <button
+                                        type="button"
+                                        aria-label={`${user.active ? 'Désactiver' : 'Réactiver'} ${user.email}`}
+                                        disabled={updateUser.isPending}
+                                        onClick={() =>
+                                            updateUser.mutate({
+                                                id: user.id,
+                                                changes: { active: !user.active },
+                                            })
+                                        }
+                                    >
+                                        {user.active ? 'Désactiver' : 'Réactiver'}
+                                    </button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            )}
+        </>
     )
 }

@@ -1,18 +1,40 @@
+import type { QueryClient } from '@tanstack/react-query'
 import { createRouter } from '@tanstack/react-router'
+import type { RouterHistory } from '@tanstack/react-router'
+import { useAuthStore } from '@/store/auth.store'
 import { Route as rootRoute } from './routes/__root'
+import { Route as authenticatedRoute } from './routes/authenticated'
+import { Route as forbiddenRoute } from './routes/forbidden'
 import { Route as indexRoute } from './routes/index'
+import { Route as loginRoute } from './routes/login'
+import { Route as stocksRoute } from './routes/stocks'
 import { Route as usersRoute } from './routes/users'
-import { queryClient } from './lib/query-client'
 
-const routeTree = rootRoute.addChildren([indexRoute, usersRoute])
+const routeTree = rootRoute.addChildren([
+    loginRoute,
+    authenticatedRoute.addChildren([indexRoute, usersRoute, stocksRoute, forbiddenRoute]),
+])
 
-export const router = createRouter({
-    routeTree,
-    context: { queryClient },
-})
+export const createAppRouter = (queryClient: QueryClient, history?: RouterHistory) =>
+    createRouter({ routeTree, history, context: { queryClient } })
+
+export type AppRouter = ReturnType<typeof createAppRouter>
+
+/** Goes back to the login page, without any data left, as soon as the session ends. */
+export const watchSession = (router: AppRouter, queryClient: QueryClient) =>
+    useAuthStore.subscribe((state, previous) => {
+        if (!previous.token || state.token) return
+
+        queryClient.clear()
+        const { href } = router.state.location
+        void router.navigate({
+            to: '/connexion',
+            search: state.sessionExpired ? { redirect: href } : {},
+        })
+    })
 
 declare module '@tanstack/react-router' {
     interface Register {
-        router: typeof router
+        router: AppRouter
     }
 }

@@ -1,23 +1,14 @@
 import { z } from 'zod'
-import { userSchema } from '@/schemas/user.schema'
-import type { User, CreateUserInput } from '@/schemas/user.schema'
+import { request } from '@/lib/http-client'
+import { roleSchema, userSchema } from '@/schemas/user.schema'
+import type { UserChanges, UserFormInput } from '@/schemas/user.schema'
 
-const BASE = '/api'
+export const fetchUsers = () => request('/utilisateurs', z.array(userSchema))
 
-export async function fetchUsers(): Promise<User[]> {
-    const res = await fetch(`${BASE}/utilisateurs`)
-    if (!res.ok) throw new Error('Erreur lors du chargement des utilisateurs')
-    const data: unknown = await res.json()
-    return z.array(userSchema).parse(data)
-}
+export const fetchRoles = () => request('/roles', z.array(roleSchema))
 
-export async function createUser(input: CreateUserInput): Promise<User> {
-    const res = await fetch(`${BASE}/utilisateurs`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-    })
-    if (!res.ok) throw new Error('Erreur lors de la création')
-    const data: unknown = await res.json()
-    return userSchema.parse(data)
-}
+export const createUser = (input: UserFormInput) =>
+    request('/utilisateurs', userSchema, { method: 'POST', body: input })
+
+export const updateUser = ({ id, changes }: { id: number; changes: UserChanges }) =>
+    request(`/utilisateurs/${id}`, userSchema, { method: 'PATCH', body: changes })
