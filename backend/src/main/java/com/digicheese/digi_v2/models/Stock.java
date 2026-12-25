@@ -35,6 +35,13 @@ public class Stock extends AuditedEntity {
         this.quantity = quantity;
     }
 
+    public void takeOut(int removedQuantity) {
+        if (removedQuantity <= 0 || removedQuantity > quantity) {
+            throw new IllegalArgumentException("Sortie de stock impossible : " + removedQuantity);
+        }
+        quantity -= removedQuantity;
+    }
+
     @Override
     public Integer getId() {
         return id;

@@ -2,10 +2,12 @@ package com.digicheese.digi_v2.services;
 
 import com.digicheese.digi_v2.dtos.PackagingDTO;
 import com.digicheese.digi_v2.dtos.PackagingInputDTO;
+import com.digicheese.digi_v2.exceptions.BusinessConflictException;
 import com.digicheese.digi_v2.exceptions.DuplicateResourceException;
 import com.digicheese.digi_v2.mappers.PackagingMapper;
 import com.digicheese.digi_v2.models.HistoryType;
 import com.digicheese.digi_v2.models.Packaging;
+import com.digicheese.digi_v2.repositories.OrderRepository;
 import com.digicheese.digi_v2.repositories.PackagingRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,10 +19,13 @@ public class PackagingService extends AbstractReferenceService<Packaging, Packag
         implements IPackagingService {
 
     private final PackagingRepository packagingRepository;
+    private final OrderRepository orderRepository;
 
-    public PackagingService(PackagingRepository packagingRepository, IHistoryService historyService) {
+    public PackagingService(
+            PackagingRepository packagingRepository, OrderRepository orderRepository, IHistoryService historyService) {
         super(packagingRepository, historyService, HistoryType.PACKAGING);
         this.packagingRepository = packagingRepository;
+        this.orderRepository = orderRepository;
     }
 
     @Override
@@ -69,5 +74,13 @@ public class PackagingService extends AbstractReferenceService<Packaging, Packag
     @Override
     protected String notFoundMessage(Integer id) {
         return "Aucun emballage avec l'identifiant " + id;
+    }
+
+    @Override
+    protected void beforeDeletion(Packaging packaging) {
+        if (orderRepository.existsByPackagingId(packaging.getId())) {
+            throw new BusinessConflictException(
+                    "L'emballage " + packaging.getName() + " ne peut pas être supprimé : des commandes l'utilisent");
+        }
     }
 }

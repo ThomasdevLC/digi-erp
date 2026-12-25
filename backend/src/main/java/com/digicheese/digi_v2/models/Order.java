@@ -58,6 +58,13 @@ public class Order extends AuditedEntity {
     @Column(length = 50)
     private String trackingNumber;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "packaging_id")
+    private Packaging packaging;
+
+    @Embedded
+    private Parcel parcel;
+
     protected Order() {}
 
     public Order(Customer customer) {
@@ -123,6 +130,16 @@ public class Order extends AuditedEntity {
 
     public List<OrderLine> getLines() {
         return lines;
+    }
+
+    // Null until the packaging is validated
+    public Parcel getParcel() {
+        return parcel;
+    }
+
+    public void setParcel(Packaging packaging, Parcel parcel) {
+        this.packaging = packaging;
+        this.parcel = parcel;
     }
 
     public Instant getCreatedAt() {

@@ -10,11 +10,17 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 public interface StockRepository extends JpaRepository<Stock, Integer> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Stock> findLockedByItemId(Integer itemId);
+
+    // Always locked in the same order: two orders sharing items wait for one another instead of blocking each other
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT stock FROM Stock stock WHERE stock.item.id IN :itemIds ORDER BY stock.item.id")
+    List<Stock> findLockedByItemIdIn(Collection<Integer> itemIds);
 
     @EntityGraph(attributePaths = "item")
     List<Stock> findByItemIdIn(Collection<Integer> itemIds);

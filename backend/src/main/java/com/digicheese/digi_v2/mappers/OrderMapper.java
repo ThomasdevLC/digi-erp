@@ -4,9 +4,11 @@ import com.digicheese.digi_v2.dtos.DeliveryAddressDTO;
 import com.digicheese.digi_v2.dtos.OrderDTO;
 import com.digicheese.digi_v2.dtos.OrderLineDTO;
 import com.digicheese.digi_v2.dtos.OrderSummaryDTO;
+import com.digicheese.digi_v2.dtos.ParcelDTO;
 import com.digicheese.digi_v2.models.DeliveryAddress;
 import com.digicheese.digi_v2.models.Order;
 import com.digicheese.digi_v2.models.OrderLine;
+import com.digicheese.digi_v2.models.Parcel;
 import java.util.Map;
 
 public class OrderMapper {
@@ -39,6 +41,7 @@ public class OrderMapper {
                         .toList(),
                 order.getTotalPoints(),
                 order.getTotalValueCents(),
+                toDTO(order.getParcel()),
                 order.getTrackingNumber(),
                 order.getCreatedAt(),
                 order.getProcessedAt(),
@@ -56,6 +59,22 @@ public class OrderMapper {
                 address.addition3(),
                 address.townName(),
                 address.postalCode());
+    }
+
+    private static ParcelDTO toDTO(Parcel parcel) {
+        return parcel == null
+                ? null
+                : new ParcelDTO(
+                        parcel.packagingName(),
+                        parcel.packagingLengthMm(),
+                        parcel.packagingWidthMm(),
+                        parcel.packagingHeightMm(),
+                        parcel.packagingWeightGrams(),
+                        parcel.itemsVolumeMm3(),
+                        parcel.fillRatePercent(),
+                        parcel.totalWeightGrams(),
+                        parcel.shippingFeeLabel(),
+                        parcel.shippingCents());
     }
 
     private static OrderLineDTO toDTO(OrderLine line, Map<Integer, Integer> stockByItemId) {

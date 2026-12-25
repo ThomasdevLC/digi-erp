@@ -8,6 +8,7 @@ import com.digicheese.digi_v2.mappers.ShippingFeeMapper;
 import com.digicheese.digi_v2.models.HistoryType;
 import com.digicheese.digi_v2.models.ShippingFee;
 import com.digicheese.digi_v2.repositories.ShippingFeeRepository;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -26,11 +27,19 @@ public class ShippingFeeService extends AbstractReferenceService<ShippingFee, Sh
 
     @Override
     public ShippingFeeDTO getApplicable(int weightGrams) {
-        return shippingFeeRepository
-                .findFirstByMaxWeightGramsGreaterThanEqualOrderByMaxWeightGrams(weightGrams)
-                .map(ShippingFeeMapper::toDTO)
+        return findApplicable(weightGrams)
                 .orElseThrow(() -> new BusinessRuleException(
                         "Aucune tranche de frais d'envoi ne couvre un poids de " + weightGrams + " g"));
+    }
+
+    @Override
+    public Optional<ShippingFeeDTO> findApplicable(long weightGrams) {
+        if (weightGrams > Integer.MAX_VALUE) {
+            return Optional.empty();
+        }
+        return shippingFeeRepository
+                .findFirstByMaxWeightGramsGreaterThanEqualOrderByMaxWeightGrams((int) weightGrams)
+                .map(ShippingFeeMapper::toDTO);
     }
 
     @Override

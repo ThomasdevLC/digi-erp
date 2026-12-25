@@ -19,6 +19,7 @@ import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
 import com.digicheese.digi_v2.models.HistoryAction;
 import com.digicheese.digi_v2.models.HistoryType;
 import com.digicheese.digi_v2.models.Item;
+import com.digicheese.digi_v2.models.Packaging;
 import com.digicheese.digi_v2.models.Setting;
 import com.digicheese.digi_v2.models.SettingCode;
 import com.digicheese.digi_v2.models.Stock;
@@ -26,6 +27,7 @@ import com.digicheese.digi_v2.models.Town;
 import com.digicheese.digi_v2.repositories.AddressRepository;
 import com.digicheese.digi_v2.repositories.ItemRepository;
 import com.digicheese.digi_v2.repositories.OrderRepository;
+import com.digicheese.digi_v2.repositories.PackagingRepository;
 import com.digicheese.digi_v2.repositories.SettingRepository;
 import com.digicheese.digi_v2.repositories.ShippingFeeRepository;
 import com.digicheese.digi_v2.repositories.StockRepository;
@@ -51,6 +53,9 @@ class ReferenceServicesTest {
 
     @Mock
     private OrderRepository orderRepository;
+
+    @Mock
+    private PackagingRepository packagingRepository;
 
     @Mock
     private TownRepository townRepository;
@@ -138,6 +143,18 @@ class ReferenceServicesTest {
                 .isInstanceOf(BusinessConflictException.class)
                 .hasMessageContaining("des commandes l'utilisent");
         verify(itemRepository, never()).delete(any());
+    }
+
+    @Test
+    void refusesToDeleteAPackagingUsedByAnOrder() {
+        Packaging box = new Packaging("Carton", 1, 1, 1, 1);
+        ReflectionTestUtils.setField(box, "id", 4);
+        when(packagingRepository.findById(4)).thenReturn(Optional.of(box));
+        when(orderRepository.existsByPackagingId(4)).thenReturn(true);
+
+        assertThatThrownBy(() -> new PackagingService(packagingRepository, orderRepository, historyService).delete(4))
+                .isInstanceOf(BusinessConflictException.class);
+        verify(packagingRepository, never()).delete(any());
     }
 
     @Test

@@ -23,5 +23,7 @@ public interface OrderRepository extends JpaRepository<Order, Integer>, JpaSpeci
 
     boolean existsByCustomerId(Integer customerId);
 
+    boolean existsByPackagingId(Integer packagingId);
+
     boolean existsByLinesItemId(Integer itemId);
 }
