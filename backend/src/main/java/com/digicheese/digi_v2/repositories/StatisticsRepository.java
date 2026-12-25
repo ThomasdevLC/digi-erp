@@ -1,5 +1,6 @@
 package com.digicheese.digi_v2.repositories;
 
+import com.digicheese.digi_v2.dtos.PackagingUsageDTO;
 import com.digicheese.digi_v2.dtos.TopItemDTO;
 import com.digicheese.digi_v2.models.Order;
 import com.digicheese.digi_v2.models.OrderStatus;
@@ -21,7 +22,8 @@ public interface StatisticsRepository extends Repository<Order, Integer> {
     @Query(nativeQuery = true, value = """
                     SELECT count(*) AS "orders",
                            round(avg(extract(epoch FROM shipped_at - created_at)))::bigint AS "averageDelaySeconds",
-                           coalesce(sum(shipping_cents), 0)::bigint AS "shippingCents"
+                           coalesce(sum(shipping_cents), 0)::bigint AS "shippingCents",
+                           coalesce(sum(total_weight_grams), 0)::bigint AS "totalWeightGrams"
                     FROM orders
                     WHERE shipped_at >= :start AND shipped_at < :end
                     """)
@@ -47,6 +49,39 @@ public interface StatisticsRepository extends Repository<Order, Integer> {
     @Query("SELECT item.name FROM Stock stock JOIN stock.item item WHERE stock.quantity = 0 ORDER BY item.name")
     List<String> findOutOfStockItems();
 
+    // Months without any order are absent
+    @Query(nativeQuery = true, value = """
+                    SELECT to_char(created_at AT TIME ZONE 'Europe/Paris', 'YYYY-MM') AS "month", count(*) AS "orders"
+                    FROM orders
+                    WHERE created_at >= :start AND created_at < :end
+                    GROUP BY 1
+                    """)
+    List<MonthlyOrders> countCreatedByMonth(Instant start, Instant end);
+
+    @Query(nativeQuery = true, value = """
+                    SELECT to_char(shipped_at AT TIME ZONE 'Europe/Paris', 'YYYY-MM') AS "month", count(*) AS "orders"
+                    FROM orders
+                    WHERE shipped_at >= :start AND shipped_at < :end
+                    GROUP BY 1
+                    """)
+    List<MonthlyOrders> countShippedByMonth(Instant start, Instant end);
+
+    @Query("""
+            SELECT new com.digicheese.digi_v2.dtos.PackagingUsageDTO(packaging.name, COUNT(o))
+            FROM CustomerOrder o LEFT JOIN o.packaging packaging
+            WHERE o.shippedAt >= :start AND o.shippedAt < :end
+            GROUP BY packaging.id, packaging.name
+            ORDER BY COUNT(o) DESC, packaging.name
+            """)
+    List<PackagingUsageDTO> countShippedByPackaging(Instant start, Instant end);
+
+    interface MonthlyOrders {
+
+        String getMonth();
+
+        long getOrders();
+    }
+
     interface ShipmentTotals {
 
         long getOrders();
@@ -55,6 +90,8 @@ public interface StatisticsRepository extends Repository<Order, Integer> {
         Long getAverageDelaySeconds();
 
         long getShippingCents();
+
+        long getTotalWeightGrams();
     }
 
     interface ItemTotals {
