@@ -64,6 +64,6 @@ class LastAdminConcurrencyIntegrationTest {
                 .createUser(fromJson(UserCreateDTO.class, """
                         {"firstname": "A", "lastname": "B", "email": "%s", "password": "Secret-1", "roles": ["ADMIN"]}
                         """.formatted(email)))
-                .getId();
+                .id();
     }
 }

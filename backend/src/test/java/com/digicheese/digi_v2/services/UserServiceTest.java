@@ -77,7 +77,7 @@ class UserServiceTest {
 
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(saved.capture());
-        assertThat(created.getEmail()).isEqualTo("new@example.com");
+        assertThat(created.email()).isEqualTo("new@example.com");
         assertThat(passwordEncoder.matches(
                         PASSWORD_WITH_SPACES, saved.getValue().getPassword()))
                 .isTrue();
@@ -96,7 +96,6 @@ class UserServiceTest {
     @Test
     void keepsPasswordSpacesWhenUpdatingAUser() {
         User user = existingUser(1, "john@example.com");
-        when(userRepository.save(user)).thenReturn(user);
 
         userService.updateUser(1, fromJson(UserUpdateDTO.class, "{\"password\": \"" + PASSWORD_WITH_SPACES + "\"}"));
 
@@ -109,13 +108,12 @@ class UserServiceTest {
     @Test
     void updatesOnlyTheProvidedFields() {
         User user = existingUser(1, "john@example.com");
-        when(userRepository.save(user)).thenReturn(user);
 
         UserDTO updated = userService.updateUser(1, fromJson(UserUpdateDTO.class, "{\"firstname\": \" Jack \"}"));
 
-        assertThat(updated.getFirstname()).isEqualTo("Jack");
-        assertThat(updated.getLastname()).isEqualTo("Red");
-        assertThat(updated.getEmail()).isEqualTo("john@example.com");
+        assertThat(updated.firstname()).isEqualTo("Jack");
+        assertThat(updated.lastname()).isEqualTo("Red");
+        assertThat(updated.email()).isEqualTo("john@example.com");
         assertThat(user.getPassword()).isEqualTo("hash");
     }
 
@@ -136,11 +134,10 @@ class UserServiceTest {
     void acceptsAnUpdateKeepingTheSameEmail() {
         User user = existingUser(1, "john@example.com");
         when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
-        when(userRepository.save(user)).thenReturn(user);
 
         UserDTO updated = userService.updateUser(1, fromJson(UserUpdateDTO.class, "{\"email\": \"john@example.com\"}"));
 
-        assertThat(updated.getEmail()).isEqualTo("john@example.com");
+        assertThat(updated.email()).isEqualTo("john@example.com");
     }
 
     @Test
@@ -149,8 +146,8 @@ class UserServiceTest {
         when(userRepository.findByEmail("john@example.com")).thenReturn(Optional.of(user));
         when(userRepository.findAll()).thenReturn(List.of(user));
 
-        assertThat(userService.getById(1).getId()).isEqualTo(1);
-        assertThat(userService.getByEmail("john@example.com").getId()).isEqualTo(1);
+        assertThat(userService.getById(1).id()).isEqualTo(1);
+        assertThat(userService.getByEmail("john@example.com").id()).isEqualTo(1);
         assertThat(userService.getAllUsers()).hasSize(1);
     }
 
@@ -180,9 +177,9 @@ class UserServiceTest {
 
         UserDTO created = userService.createUser(creation("New@Example.COM", "Secret1!"));
 
-        assertThat(created.getEmail()).isEqualTo("new@example.com");
-        assertThat(created.isActive()).isTrue();
-        assertThat(created.getRoles()).containsExactly("OP_COLIS");
+        assertThat(created.email()).isEqualTo("new@example.com");
+        assertThat(created.active()).isTrue();
+        assertThat(created.roles()).containsExactly("OP_COLIS");
         verify(userRepository).existsByEmail("new@example.com");
     }
 
@@ -198,13 +195,12 @@ class UserServiceTest {
     @Test
     void changesRolesAndStatus() {
         User user = existingUser(1, "john@example.com");
-        when(userRepository.save(user)).thenReturn(user);
 
         UserDTO updated = update("{\"roles\": [\"OP_COLIS\"], \"active\": false}");
 
-        assertThat(updated.getRoles()).containsExactly("OP_COLIS");
-        assertThat(updated.isActive()).isFalse();
-        assertThat(update("{\"active\": true}").isActive()).isTrue();
+        assertThat(updated.roles()).containsExactly("OP_COLIS");
+        assertThat(updated.active()).isFalse();
+        assertThat(update("{\"active\": true}").active()).isTrue();
     }
 
     @ParameterizedTest
@@ -228,9 +224,8 @@ class UserServiceTest {
         admin.setRoles(Set.of(ADMIN));
         when(userRepository.existsByActiveTrueAndRolesRoleLabelAndIdNot("ADMIN", 1))
                 .thenReturn(true);
-        when(userRepository.save(admin)).thenReturn(admin);
 
-        assertThat(update("{\"active\": false}").isActive()).isFalse();
+        assertThat(update("{\"active\": false}").active()).isFalse();
     }
 
     private UserDTO update(String json) {

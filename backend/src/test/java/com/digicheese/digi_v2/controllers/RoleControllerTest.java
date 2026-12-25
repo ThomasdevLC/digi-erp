@@ -1,7 +1,6 @@
 package com.digicheese.digi_v2.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,7 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.digicheese.digi_v2.dtos.RoleDTO;
-import com.digicheese.digi_v2.exceptions.SystemRoleException;
 import com.digicheese.digi_v2.services.IRoleService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -65,18 +63,5 @@ class RoleControllerTest extends ControllerTest {
                         .content("{\"roleLabel\": \"AUDITEUR\"}"))
                 .andExpect(status().isOk());
         mockMvc().perform(delete("/roles/4")).andExpect(status().isNoContent());
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    void returns409ForASystemRole() throws Exception {
-        doThrow(new SystemRoleException("Le rôle ADMIN est un rôle système"))
-                .when(roleService)
-                .deleteRole(1);
-
-        mockMvc()
-                .perform(delete("/roles/1"))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Le rôle ADMIN est un rôle système"));
     }
 }

@@ -62,11 +62,7 @@ public class UserService implements IUserService {
 
     @Override
     public UserDTO getById(Integer id) {
-        User user = userRepository
-                .findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Aucun utilisateur avec l'identifiant " + id));
-
-        return UserMapper.toDTO(user);
+        return UserMapper.toDTO(findUser(id));
     }
 
     @Override
@@ -86,9 +82,7 @@ public class UserService implements IUserService {
     @Override
     @Transactional
     public UserDTO updateUser(Integer id, UserUpdateDTO dto) {
-        User user = userRepository
-                .findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Aucun utilisateur avec l'identifiant " + id));
+        User user = findUser(id);
 
         Set<Role> newRoles = dto.getRoles() == null ? user.getRoles() : findRoles(dto.getRoles());
         boolean newActive = dto.getActive() == null ? user.isActive() : dto.getActive();
@@ -127,23 +121,26 @@ public class UserService implements IUserService {
             changes.add("mot de passe");
         }
 
-        User updated = userRepository.save(user);
         if (!changes.isEmpty()) {
             historyService.record(HistoryType.USER, id, HistoryAction.UPDATED, changes.describe());
         }
-        return UserMapper.toDTO(updated);
+        return UserMapper.toDTO(user);
     }
 
     @Override
     @Transactional
     public void deleteUser(Integer id) {
-        User user = userRepository
-                .findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Aucun utilisateur avec l'identifiant " + id));
+        User user = findUser(id);
 
         checkAnotherActiveAdminRemains(user);
         historyService.record(HistoryType.USER, id, HistoryAction.DELETED, "Compte supprimé");
         userRepository.delete(user);
+    }
+
+    private User findUser(Integer id) {
+        return userRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Aucun utilisateur avec l'identifiant " + id));
     }
 
     private Set<Role> findRoles(Set<String> roleLabels) {

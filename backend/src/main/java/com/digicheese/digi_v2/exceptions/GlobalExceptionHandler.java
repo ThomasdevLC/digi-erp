@@ -4,7 +4,6 @@ import com.digicheese.digi_v2.dtos.ErrorResponseDTO;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
-import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -91,14 +90,7 @@ public class GlobalExceptionHandler {
 
         logger.warn("Validation échouée sur {} : {}", request.getRequestURI(), fieldErrors);
 
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponseDTO(
-                        Instant.now(),
-                        HttpStatus.BAD_REQUEST.value(),
-                        HttpStatus.BAD_REQUEST.getReasonPhrase(),
-                        INVALID_REQUEST,
-                        request.getRequestURI(),
-                        fieldErrors));
+        return build(HttpStatus.BAD_REQUEST, HttpHeaders.EMPTY, INVALID_REQUEST, fieldErrors, request);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -108,8 +100,9 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.NOT_FOUND, exception.getMessage(), request);
     }
 
-    @ExceptionHandler({DuplicateResourceException.class, SystemRoleException.class})
-    public ResponseEntity<ErrorResponseDTO> handleConflict(RuntimeException exception, HttpServletRequest request) {
+    @ExceptionHandler(DuplicateResourceException.class)
+    public ResponseEntity<ErrorResponseDTO> handleConflict(
+            DuplicateResourceException exception, HttpServletRequest request) {
         logger.warn("Conflit de ressource sur {} : {}", request.getRequestURI(), exception.getMessage());
         return build(HttpStatus.CONFLICT, exception.getMessage(), request);
     }
@@ -118,14 +111,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponseDTO> handleBusinessConflict(
             BusinessConflictException exception, HttpServletRequest request) {
         logger.warn("Conflit métier sur {} : {}", request.getRequestURI(), exception.getMessage());
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ErrorResponseDTO(
-                        Instant.now(),
-                        HttpStatus.CONFLICT.value(),
-                        HttpStatus.CONFLICT.getReasonPhrase(),
-                        exception.getMessage(),
-                        request.getRequestURI(),
-                        exception.getFieldErrors()));
+        return build(
+                HttpStatus.CONFLICT, HttpHeaders.EMPTY, exception.getMessage(), exception.getFieldErrors(), request);
     }
 
     @ExceptionHandler(EmailException.class)
@@ -138,14 +125,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponseDTO> handleBusinessRule(
             BusinessRuleException exception, HttpServletRequest request) {
         logger.warn("Règle métier non respectée sur {} : {}", request.getRequestURI(), exception.getMessage());
-        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
-                .body(new ErrorResponseDTO(
-                        Instant.now(),
-                        HttpStatus.UNPROCESSABLE_CONTENT.value(),
-                        HttpStatus.UNPROCESSABLE_CONTENT.getReasonPhrase(),
-                        exception.getMessage(),
-                        request.getRequestURI(),
-                        exception.getFieldErrors()));
+        return build(
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                HttpHeaders.EMPTY,
+                exception.getMessage(),
+                exception.getFieldErrors(),
+                request);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -164,6 +149,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.METHOD_NOT_ALLOWED,
                 exception.getHeaders(),
                 "Méthode " + exception.getMethod() + " non supportée pour cette adresse",
+                null,
                 request);
     }
 
@@ -171,7 +157,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponseDTO> handleMediaTypeNotSupported(
             HttpMediaTypeNotSupportedException exception, HttpServletRequest request) {
         logger.warn("Type de contenu {} non supporté sur {}", exception.getContentType(), request.getRequestURI());
-        return build(HttpStatus.UNSUPPORTED_MEDIA_TYPE, exception.getHeaders(), UNSUPPORTED_CONTENT_TYPE, request);
+        return build(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE, exception.getHeaders(), UNSUPPORTED_CONTENT_TYPE, null, request);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -200,14 +187,17 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<ErrorResponseDTO> build(HttpStatus status, String message, HttpServletRequest request) {
-        return build(status, HttpHeaders.EMPTY, message, request);
+        return build(status, HttpHeaders.EMPTY, message, null, request);
     }
 
     private ResponseEntity<ErrorResponseDTO> build(
-            HttpStatus status, HttpHeaders headers, String message, HttpServletRequest request) {
+            HttpStatus status,
+            HttpHeaders headers,
+            String message,
+            Map<String, String> fieldErrors,
+            HttpServletRequest request) {
         return ResponseEntity.status(status)
                 .headers(headers)
-                .body(new ErrorResponseDTO(
-                        Instant.now(), status.value(), status.getReasonPhrase(), message, request.getRequestURI()));
+                .body(new ErrorResponseDTO(status, message, request.getRequestURI(), fieldErrors));
     }
 }

@@ -24,7 +24,7 @@ public class Role {
     @ManyToMany(mappedBy = "roles")
     private Set<User> users = new HashSet<>();
 
-    public Role() {}
+    protected Role() {}
 
     public Role(Integer id, String roleLabel) {
         this.id = id;
@@ -43,15 +43,7 @@ public class Role {
         return users;
     }
 
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
     public void setRoleLabel(String roleLabel) {
         this.roleLabel = roleLabel;
-    }
-
-    public void setUsers(Set<User> users) {
-        this.users = users;
     }
 }
