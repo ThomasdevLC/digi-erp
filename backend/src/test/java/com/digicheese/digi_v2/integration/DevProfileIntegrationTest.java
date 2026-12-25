@@ -54,6 +54,21 @@ class DevProfileIntegrationTest {
     }
 
     @Test
+    void seedsAnInventoryWithGapsAndAnItemOutOfStock() {
+        assertThat(jdbcTemplate.queryForList(
+                        "SELECT item_name || ':' || (counted_quantity - expected_quantity) FROM inventory_lines",
+                        String.class))
+                .containsExactlyInAnyOrder("Cloche en verre:0", "Magnet comté:1", "Torchon à carreaux:-2");
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT quantity FROM stocks JOIN items ON items.id = item_id WHERE name = 'Torchon à carreaux'",
+                        Integer.class))
+                .isEqualTo(148);
+        assertThat(jdbcTemplate.queryForList(
+                        "SELECT name FROM stocks JOIN items ON items.id = item_id WHERE quantity = 0", String.class))
+                .containsExactly("Livre de recettes");
+    }
+
+    @Test
     void seedsDemoOrdersInEveryStatus() {
         assertThat(jdbcTemplate.queryForList("SELECT status FROM orders ORDER BY id", String.class))
                 .containsExactly("PENDING", "PENDING", "ONGOING", "DONE", "PENDING");
