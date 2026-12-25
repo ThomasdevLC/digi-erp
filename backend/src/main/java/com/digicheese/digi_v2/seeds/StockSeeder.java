@@ -6,10 +6,12 @@ import com.digicheese.digi_v2.repositories.ItemRepository;
 import com.digicheese.digi_v2.repositories.StockRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 @Component
 @Profile("dev")
+@Order(1)
 public class StockSeeder implements CommandLineRunner {
 
     private final ItemRepository itemRepository;
