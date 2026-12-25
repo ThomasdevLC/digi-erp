@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { toParisDay } from '@/lib/format'
 
 const integer = z.number().int()
 
@@ -18,6 +19,16 @@ export const currentStateSchema = z.object({
     outOfStockItems: z.array(z.string()),
 })
 
+export const parcelStatisticsSchema = z.object({
+    months: z.array(
+        z.object({ month: z.string(), createdOrders: integer, shippedOrders: integer }),
+    ),
+    // Without name for the parcels shipped before packagings were saved
+    packagings: z.array(z.object({ packagingName: z.string().nullable(), parcels: integer })),
+    totalWeightGrams: integer,
+    shippingCents: integer,
+})
+
 // Period kept in the address of the page. The API checks it and explains what is wrong.
 export const periodSearchSchema = z.object({
     start: z.string().optional().catch(undefined),
@@ -27,4 +38,11 @@ export const periodSearchSchema = z.object({
 export interface Period {
     start: string
     end: string
+}
+
+// Current month by default
+export function toPeriod(search: Partial<Period>): Period {
+    const today = toParisDay(new Date())
+    const { start = `${today.slice(0, 8)}01`, end = today } = search
+    return { start, end }
 }
