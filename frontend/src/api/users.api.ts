@@ -7,6 +7,11 @@ export const fetchUsers = () => request('/utilisateurs', z.array(userSchema))
 
 export const fetchRoles = () => request('/roles', z.array(roleSchema))
 
+export const saveRole = (id: number | undefined, input: unknown) =>
+    id === undefined
+        ? request('/roles', roleSchema, { method: 'POST', body: input })
+        : request(`/roles/${id}`, roleSchema, { method: 'PATCH', body: input })
+
 export const createUser = (input: UserFormInput) =>
     request('/utilisateurs', userSchema, { method: 'POST', body: input })
 

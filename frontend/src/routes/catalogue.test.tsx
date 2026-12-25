@@ -181,7 +181,7 @@ test('opens on the view of the address', async () => {
     expect(await screen.findByRole('list', { name: 'Articles' })).toBeVisible()
 })
 
-test.each(['/catalogue', '/conditionnement'])(
+test.each(['/catalogue', '/conditionnement', '/roles'])(
     'refuses %s to the operators',
     async (path) => {
         for (const role of ['OP_COLIS', 'OP_STOCK']) {
