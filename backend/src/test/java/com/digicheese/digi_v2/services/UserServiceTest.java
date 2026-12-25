@@ -178,6 +178,7 @@ class UserServiceTest {
         UserDTO created = userService.createUser(creation("New@Example.COM", "Secret1!"));
 
         assertThat(created.email()).isEqualTo("new@example.com");
+        assertThat(created.firstname()).isEqualTo("New");
         assertThat(created.active()).isTrue();
         assertThat(created.roles()).containsExactly("OP_COLIS");
         verify(userRepository).existsByEmail("new@example.com");
@@ -240,7 +241,7 @@ class UserServiceTest {
 
     private UserCreateDTO creation(String email, String password) {
         return fromJson(UserCreateDTO.class, """
-                {"firstname": "New", "lastname": "User", "email": "%s", "password": "%s", "roles": ["OP_COLIS"]}
+                {"firstname": " New ", "lastname": "User", "email": "%s", "password": "%s", "roles": ["OP_COLIS"]}
                 """.formatted(email, password));
     }
 }
