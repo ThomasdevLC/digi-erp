@@ -108,10 +108,24 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.NOT_FOUND, exception.getMessage(), request);
     }
 
-    @ExceptionHandler({DuplicateResourceException.class, BusinessConflictException.class, SystemRoleException.class})
+    @ExceptionHandler({DuplicateResourceException.class, SystemRoleException.class})
     public ResponseEntity<ErrorResponseDTO> handleConflict(RuntimeException exception, HttpServletRequest request) {
         logger.warn("Conflit de ressource sur {} : {}", request.getRequestURI(), exception.getMessage());
         return build(HttpStatus.CONFLICT, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(BusinessConflictException.class)
+    public ResponseEntity<ErrorResponseDTO> handleBusinessConflict(
+            BusinessConflictException exception, HttpServletRequest request) {
+        logger.warn("Conflit métier sur {} : {}", request.getRequestURI(), exception.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponseDTO(
+                        Instant.now(),
+                        HttpStatus.CONFLICT.value(),
+                        HttpStatus.CONFLICT.getReasonPhrase(),
+                        exception.getMessage(),
+                        request.getRequestURI(),
+                        exception.getFieldErrors()));
     }
 
     @ExceptionHandler(BusinessRuleException.class)

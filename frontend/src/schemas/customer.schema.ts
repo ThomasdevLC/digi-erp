@@ -37,15 +37,15 @@ export const customerPageSchema = z.object({
     totalPages: z.number().int(),
 })
 
-export const historySchema = z.array(
-    z.object({
-        id: z.number().int(),
-        action: z.enum(['CREATED', 'UPDATED', 'DELETED']),
-        author: z.string(),
-        createdAt: z.string(),
-        detail: z.string(),
-    }),
-)
+export const historyEntrySchema = z.object({
+    id: z.number().int(),
+    action: z.enum(['CREATED', 'UPDATED', 'DELETED']),
+    author: z.string(),
+    createdAt: z.string(),
+    detail: z.string(),
+})
+
+export const historySchema = z.array(historyEntrySchema)
 
 // Search kept in the address of the page, invalid values fall back to the defaults
 export const customerSearchSchema = z.object({

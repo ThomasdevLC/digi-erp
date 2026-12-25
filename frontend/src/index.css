@@ -95,3 +95,10 @@ td {
 .error {
   color: light-dark(#b00020, #ff8a80);
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}

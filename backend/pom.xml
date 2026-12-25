@@ -35,6 +35,8 @@
 		<palantir-java-format.version>2.103.0</palantir-java-format.version>
 		<checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
 		<jacoco.version>0.8.16</jacoco.version>
+		<!-- OpenPDF 4 needs Java 25 -->
+		<openpdf.version>3.0.8</openpdf.version>
 		<checkstyle.version>14.5.0</checkstyle.version>
 	</properties>
 
@@ -145,6 +147,13 @@
 			<artifactId>jjwt-jackson</artifactId>
 			<version>${jjwt.version}</version>
 			<scope>runtime</scope>
+		</dependency>
+
+		<!-- OpenPDF with the Liberation fonts, embedded in the documents -->
+		<dependency>
+			<groupId>com.github.librepdf</groupId>
+			<artifactId>openpdf-fonts-extra</artifactId>
+			<version>${openpdf.version}</version>
 		</dependency>
 
 	</dependencies>

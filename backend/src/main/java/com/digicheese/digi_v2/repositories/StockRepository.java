@@ -17,6 +17,9 @@ public interface StockRepository extends JpaRepository<Stock, Integer> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Stock> findLockedByItemId(Integer itemId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Stock> findLockedById(Integer id);
+
     // Always locked in the same order: two orders sharing items wait for one another instead of blocking each other
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT stock FROM Stock stock WHERE stock.item.id IN :itemIds ORDER BY stock.item.id")
@@ -24,6 +27,9 @@ public interface StockRepository extends JpaRepository<Stock, Integer> {
 
     @EntityGraph(attributePaths = "item")
     List<Stock> findByItemIdIn(Collection<Integer> itemIds);
+
+    @EntityGraph(attributePaths = "item")
+    List<Stock> findAllByOrderByItemNameAscIdAsc();
 
     @EntityGraph(attributePaths = "item")
     Page<Stock> findByItemNameContainingIgnoreCase(String name, Pageable pageable);

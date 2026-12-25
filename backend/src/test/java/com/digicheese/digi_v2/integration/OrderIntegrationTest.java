@@ -97,7 +97,7 @@ class OrderIntegrationTest {
     @AfterEach
     void deleteData() {
         jdbcTemplate.execute(
-                "TRUNCATE order_lines, orders, addresses, customers, stocks, items, towns, history_entries");
+                "TRUNCATE inventory_lines, order_lines, orders, addresses, customers, stocks, items, towns, history_entries");
     }
 
     @Test

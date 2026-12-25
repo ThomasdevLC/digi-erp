@@ -117,8 +117,9 @@ class OrderPackagingIntegrationTest {
     @AfterEach
     void deleteData() {
         jdbcTemplate.execute("ALTER TABLE history_entries DROP CONSTRAINT IF EXISTS failure");
-        jdbcTemplate.execute("TRUNCATE order_lines, orders, addresses, customers, stocks, items, towns, packagings,"
-                + " shipping_fees, history_entries");
+        jdbcTemplate.execute(
+                "TRUNCATE inventory_lines, order_lines, orders, addresses, customers, stocks, items, towns, packagings,"
+                        + " shipping_fees, history_entries");
         jdbcTemplate.update("UPDATE settings SET value = 85");
     }
 
