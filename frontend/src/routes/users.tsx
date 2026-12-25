@@ -9,6 +9,7 @@ import { SearchField } from '@/components/SearchField'
 import { StatCard } from '@/components/StatCard'
 import { Table } from '@/components/Table'
 import { UserForm } from '@/components/UserForm'
+import { useConfirm } from '@/hooks/useConfirm'
 import { useUpdateUser, useUsers } from '@/hooks/useUsers'
 import { checkAccess } from '@/lib/access'
 import { formatNumber } from '@/lib/format'
@@ -37,9 +38,6 @@ function UsersPage() {
                     <h1>Gestion des utilisateurs</h1>
                     <p>Gérez les comptes et les rôles de votre équipe</p>
                 </div>
-                <button type="button" className="button-accent" onClick={() => setEdited('new')}>
-                    Créer un utilisateur
-                </button>
             </div>
             {users.data && <UserCards users={users.data} />}
             {edited && (
@@ -91,7 +89,13 @@ function UserCards({ users }: { users: User[] }) {
     )
 }
 
-function UserList({ users, onEdit }: { users: User[]; onEdit: (user: User) => void }) {
+interface UserListProps {
+    users: User[]
+    onEdit: (user: User | 'new') => void
+}
+
+function UserList({ users, onEdit }: UserListProps) {
+    const { confirm, dialog } = useConfirm()
     const updateUser = useUpdateUser()
     const [search, setSearch] = useState({ text: '', page: 1 })
 
@@ -102,13 +106,36 @@ function UserList({ users, onEdit }: { users: User[]; onEdit: (user: User) => vo
     // The list may have become shorter
     const page = Math.min(search.page, Math.max(totalPages, 1))
 
+    const toggle = async (user: User) => {
+        const confirmed =
+            !user.active ||
+            (await confirm({
+                title: 'Êtes-vous sûr de vouloir désactiver cet utilisateur ?',
+                message: `${fullName(user)} (${user.email}) sera déconnecté et ne pourra plus se connecter. Vous pourrez réactiver son compte.`,
+                danger: true,
+            }))
+        if (confirmed) updateUser.mutate({ id: user.id, changes: { active: !user.active } })
+    }
+
     return (
-        <>
-            <SearchField
-                label="Rechercher un utilisateur"
-                value={search.text}
-                onSearch={(text) => setSearch({ text, page: 1 })}
-            />
+        <section className="panel" aria-label="Utilisateurs">
+            {dialog}
+            <div className="toolbar">
+                <SearchField
+                    label="Rechercher un utilisateur"
+                    placeholder="Rechercher un utilisateur"
+                    value={search.text}
+                    onSearch={(text) => setSearch({ text, page: 1 })}
+                />
+                <button
+                    type="button"
+                    className="button-accent button-small"
+                    onClick={() => onEdit('new')}
+                >
+                    <Icon name="plus" size={16} />
+                    Créer un utilisateur
+                </button>
+            </div>
             {updateUser.error && <ErrorAlert error={updateUser.error} />}
             {found.length === 0 ? (
                 <p role="status">Aucun utilisateur trouvé.</p>
@@ -150,12 +177,7 @@ function UserList({ users, onEdit }: { users: User[]; onEdit: (user: User) => vo
                                         className={user.active ? 'button-danger' : undefined}
                                         aria-label={`${user.active ? 'Désactiver' : 'Réactiver'} ${user.email}`}
                                         disabled={updateUser.isPending}
-                                        onClick={() =>
-                                            updateUser.mutate({
-                                                id: user.id,
-                                                changes: { active: !user.active },
-                                            })
-                                        }
+                                        onClick={() => void toggle(user)}
                                     >
                                         {user.active ? 'Désactiver' : 'Réactiver'}
                                     </button>
@@ -170,6 +192,6 @@ function UserList({ users, onEdit }: { users: User[]; onEdit: (user: User) => vo
                 totalPages={totalPages}
                 onChange={(newPage) => setSearch({ ...search, page: newPage })}
             />
-        </>
+        </section>
     )
 }

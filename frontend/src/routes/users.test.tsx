@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { admin, mockApi, operator, renderApp } from '@/test/render-app'
+import { admin, answerDialog, mockApi, operator, renderApp } from '@/test/render-app'
 
 const api = {
     'GET /auth/me': { body: admin },
@@ -138,7 +138,17 @@ describe('users page', () => {
             active: true,
         })
 
-        await userEvent.click(screen.getByRole('button', { name: 'Désactiver john@example.com' }))
+        // Only what cuts somebody off asks for a confirmation
+        const patches = () => requests.filter(({ method }) => method === 'PATCH')
+        const button = screen.getByRole('button', { name: 'Désactiver john@example.com' })
+        await waitFor(() => expect(button).toBeEnabled())
+        await userEvent.click(button)
+        await answerDialog('Revenir')
+        expect(patches()).toHaveLength(1)
+
+        await userEvent.click(button)
+        await answerDialog('Continuer')
         expect(await screen.findByRole('alert')).toHaveTextContent(message)
+        expect(patches()).toHaveLength(2)
     })
 })

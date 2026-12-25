@@ -1,88 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { admin, answerDialog, mockApi, operator, renderApp } from '@/test/render-app'
 
 const trace = { updatedBy: 'john@example.com', updatedAt: '2026-01-01T10:00:00Z' }
-const mug = {
-    id: 1,
-    name: 'Tasse',
-    weightGrams: 320,
-    lengthMm: 100,
-    widthMm: 90,
-    heightMm: 80,
-    volumeMm3: 720_000,
-    points: 40,
-    valueCents: 1290,
-    ...trace,
-}
 const pageOf = (...content: unknown[]) => ({
     body: { content, totalElements: content.length, totalPages: 1 },
-})
-
-test('creates an item, entering its value in euros and never its volume', async () => {
-    const requests = mockApi({
-        'GET /auth/me': { body: admin },
-        'GET /articles': pageOf(mug),
-        'POST /articles': { status: 201, body: { ...mug, id: 2 } },
-    })
-    const user = userEvent.setup()
-    renderApp('/parametres-metier')
-
-    const row = await screen.findByRole('row', { name: /^Tasse/ })
-    expect(row).toHaveTextContent('720')
-    expect(row).toHaveTextContent('12,90 €')
-
-    await user.click(screen.getByRole('button', { name: 'Créer un article' }))
-    expect(screen.queryByLabelText(/Volume/)).not.toBeInTheDocument()
-    await user.type(screen.getByLabelText('Nom'), 'Plateau')
-    for (const [label, value] of [
-        ['Poids (g)', '500'],
-        ['Longueur (mm)', '400'],
-        ['Largeur (mm)', '300'],
-        ['Hauteur (mm)', '1,5'],
-        ['Points', '0'],
-        ['Valeur (€)', '19,999'],
-    ]) {
-        await user.type(screen.getByLabelText(label), value)
-    }
-    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
-    expect(await screen.findByText('Entrez un nombre entier')).toBeVisible()
-    expect(screen.getByText(/Entrez un montant en euros/)).toBeVisible()
-
-    await user.clear(screen.getByLabelText('Hauteur (mm)'))
-    await user.type(screen.getByLabelText('Hauteur (mm)'), '8')
-    await user.clear(screen.getByLabelText('Valeur (€)'))
-    await user.type(screen.getByLabelText('Valeur (€)'), '19,99')
-    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
-
-    await waitFor(() => expect(screen.queryByLabelText('Nom')).not.toBeInTheDocument())
-    const sent = requests.find(({ method }) => method === 'POST')!
-    expect(await sent.json()).toEqual({
-        name: 'Plateau',
-        weightGrams: 500,
-        lengthMm: 400,
-        widthMm: 300,
-        heightMm: 8,
-        points: 0,
-        valueCents: 1999,
-    })
-})
-
-test('shows why an update is refused', async () => {
-    mockApi({
-        'GET /auth/me': { body: admin },
-        'GET /articles': pageOf(mug),
-        'PUT /articles/1': { status: 409, body: { message: 'L’article Tasse existe déjà' } },
-    })
-    const user = userEvent.setup()
-    renderApp('/parametres-metier')
-
-    await user.click(await screen.findByRole('button', { name: 'Modifier Tasse' }))
-    expect(screen.getByLabelText('Valeur (€)')).toHaveValue('12,90')
-    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('existe déjà')
 })
 
 test('deletes only after a confirmation, and shows a refusal', async () => {
@@ -134,10 +57,20 @@ test('changes the fill rate within its limits', async () => {
 })
 
 test('lists every reference', async () => {
-    mockApi({ 'GET /auth/me': { body: admin }, 'GET /articles': pageOf() })
+    mockApi({ 'GET /auth/me': { body: admin }, 'GET /communes': pageOf() })
     renderApp('/parametres-metier')
     const nav = await screen.findByRole('navigation', { name: 'Référentiels' })
-    expect(within(nav).getAllByRole('link')).toHaveLength(5)
+    expect(within(nav).getAllByRole('link')).toHaveLength(3)
+})
+
+test.each([
+    ['articles', '/catalogue', 'Gestion du catalogue'],
+    ['emballages', '/conditionnement', 'Gestion des conditionnements'],
+])('sends the previous address of %s to its page', async (section, path, title) => {
+    mockApi({ 'GET /auth/me': { body: admin } })
+    const router = renderApp(`/parametres-metier?section=${section}`)
+    expect(await screen.findByRole('heading', { name: title })).toBeVisible()
+    expect(router.state.location.pathname).toBe(path)
 })
 
 test('is refused to an operator', async () => {

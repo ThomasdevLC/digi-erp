@@ -46,3 +46,5 @@ export function toPeriod(search: Partial<Period>): Period {
     const { start = `${today.slice(0, 8)}01`, end = today } = search
     return { start, end }
 }
+
+export type ParcelStatistics = z.infer<typeof parcelStatisticsSchema>

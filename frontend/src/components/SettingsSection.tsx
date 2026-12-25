@@ -10,7 +10,7 @@ export function SettingsSection() {
     const settings = useSettings()
 
     return (
-        <section aria-labelledby="settings-title">
+        <section className="panel padded" aria-labelledby="settings-title">
             <h2 id="settings-title">Paramètres</h2>
             {settings.isPending && <p role="status">Chargement…</p>}
             {settings.isError && (

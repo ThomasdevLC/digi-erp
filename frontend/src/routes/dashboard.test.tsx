@@ -94,7 +94,7 @@ test('shows every figure to administrators', async () => {
     expect(await ongoing.findByText(/de la création à l’expédition.* : 2 h 30 min$/)).toBeVisible()
     const shipped = await card('Colis expédiés ce mois-ci')
     expect(await shipped.findByText('4')).toBeVisible()
-    expect(shipped.getByText('-5 par rapport au mois précédent')).toBeVisible()
+    expect(shipped.getByText('Mois précédent : 9')).toBeVisible()
     expect(await (await card('Alertes stock')).findByText('2')).toBeVisible()
 
     const volume = await card('Volume de commandes')

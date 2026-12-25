@@ -12,14 +12,14 @@ test('from the reference data to the indicators, through every role', async ({ p
         for (const [label, value] of Object.entries(fields)) {
             await page.getByLabel(label, { exact: true }).fill(value)
         }
-        await page.getByRole('button', { name: 'Enregistrer' }).click()
-        await expect(page.getByRole('button', { name: button })).toBeVisible()
+        await page.getByRole('button', { name: 'Valider' }).click()
+        await expect(page.getByRole('dialog')).toHaveCount(0)
     }
 
     await test.step('the administrator creates an item and a packaging', async () => {
         await logIn(page, ADMIN)
-        await menu(page).getByRole('link', { name: 'Paramètres métier' }).click()
-        await create('Créer un article', {
+        await menu(page).getByRole('link', { name: 'Catalogue' }).click()
+        await create('Ajouter un article', {
             Nom: item,
             'Poids (g)': '5',
             'Longueur (mm)': '40',
@@ -28,9 +28,9 @@ test('from the reference data to the indicators, through every role', async ({ p
             Points: '3',
             'Valeur (€)': '1,50',
         })
-        await page.getByRole('link', { name: 'Emballages' }).click()
+        await menu(page).getByRole('link', { name: 'Conditionnement' }).click()
         // Too small for the items of the other tests, which run at the same time
-        await create('Créer un emballage', {
+        await create('Ajouter un emballage', {
             Nom: packaging,
             'Poids à vide (g)': '20',
             'Longueur intérieure (mm)': '100',

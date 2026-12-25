@@ -125,7 +125,14 @@
   transform: rotate(-90deg);
 }
 
+/* Always in sight, even when the menu is taller than the screen */
 .account {
+  position: sticky;
+  bottom: -0.75rem;
+  margin-bottom: -0.75rem;
+  padding-bottom: 0.75rem;
+  border-top: 1px solid rgb(255 255 255 / 25%);
+  background-color: var(--color-primary);
   font-size: 0.875rem;
 }
 

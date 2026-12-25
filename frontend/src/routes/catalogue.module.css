@@ -1,0 +1,23 @@
+.views {
+  display: inline-flex;
+  margin-bottom: 1rem;
+  border-radius: 9px;
+  box-shadow: 0 1px 4px #10182833;
+}
+
+.views button {
+  min-width: 94px;
+  min-height: 33px;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 9px;
+  color: var(--color-secondary-strong);
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+}
+
+.views button[aria-pressed='true'],
+.views button[aria-pressed='true']:hover {
+  background-color: var(--color-secondary-strong);
+  color: white;
+}

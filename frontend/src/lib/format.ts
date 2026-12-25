@@ -33,6 +33,9 @@ export function formatDuration(seconds: number): string {
 export const toParisDay = (date: Date) =>
     new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(date)
 
+// "2026-01-31" gives "31/01/2026"
+export const formatDay = (day: string) => day.split('-').reverse().join('/')
+
 // "2026-01" gives "janvier 2026"
 export const formatMonth = (month: string) =>
     new Date(`${month}-01T00:00:00Z`).toLocaleDateString('fr-FR', {

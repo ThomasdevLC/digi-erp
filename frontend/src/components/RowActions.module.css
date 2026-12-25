@@ -1,0 +1,19 @@
+.actions {
+  display: inline-flex;
+  gap: 0.25rem;
+  /* The icons line up with the header, not the edge of the buttons */
+  margin-left: -8px;
+}
+
+.actions button {
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background-color: transparent;
+}
+
+.actions .delete {
+  color: var(--color-danger);
+}

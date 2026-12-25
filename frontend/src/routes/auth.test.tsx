@@ -92,7 +92,7 @@ describe('authentication', () => {
         renderApp('/acces-refuse')
 
         const menu = within(await screen.findByRole('navigation', { name: 'Menu principal' }))
-        await waitFor(() => expect(menu.getAllByRole('link')).toHaveLength(10))
+        await waitFor(() => expect(menu.getAllByRole('link')).toHaveLength(13))
     })
 
     it('hides the headings without any page, shows the current page and the account', async () => {

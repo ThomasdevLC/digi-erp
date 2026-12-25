@@ -39,15 +39,23 @@ export const updateUserSchema = createUserSchema.extend({
     password: z.union([z.literal(''), passwordSchema]),
 })
 
+export type Role = z.infer<typeof roleSchema>
 export type User = z.infer<typeof userSchema>
 
-const ROLE_NAMES: Record<string, string> = {
-    ADMIN: 'Administrateur',
-    OP_COLIS: 'Opérateur colis',
-    OP_STOCK: 'Opérateur stock',
-}
+// Known by the code, which gives them their rights: the API neither renames nor deletes them
+const SYSTEM_ROLES = new Map([
+    ['ADMIN', 'Administrateur'],
+    ['OP_COLIS', 'Opérateur colis'],
+    ['OP_STOCK', 'Opérateur stock'],
+])
 
-export const roleName = (role: string) => ROLE_NAMES[role] ?? role
+export const isSystemRole = (role: string) => SYSTEM_ROLES.has(role)
+
+export const roleName = (role: string) => SYSTEM_ROLES.get(role) ?? role
+
+export const roleInputSchema = z.object({
+    roleLabel: z.string().trim().min(1, 'Le libellé est requis').max(100, '100 caractères maximum'),
+})
 
 export const fullName = ({ firstname, lastname, email }: User) =>
     [firstname, lastname].filter(Boolean).join(' ') || email

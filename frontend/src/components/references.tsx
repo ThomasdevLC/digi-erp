@@ -1,4 +1,5 @@
-import { centsToEuros, formatEuros, formatNumber, formatVolume } from '@/lib/format'
+import { useParcelStatistics } from '@/hooks/useStatistics'
+import { centsToEuros, formatDay, formatEuros, formatNumber, formatVolume } from '@/lib/format'
 import {
     itemInputSchema,
     itemSchema,
@@ -9,8 +10,11 @@ import {
     townInputSchema,
     townSchema,
 } from '@/schemas/reference.schema'
+import type { Period } from '@/schemas/statistics.schema'
 import type { FormField } from './ReferenceForm'
+import { PackagingUsage } from './PackagingUsage'
 import { ReferenceSection } from './ReferenceSection'
+import type { ReferenceView } from './ReferenceSection'
 
 interface Box {
     lengthMm: number
@@ -39,11 +43,12 @@ const boxValues = (box?: Box) => ({
     heightMm: String(box?.heightMm ?? ''),
 })
 
-export const ItemsSection = () => (
+export const ItemsSection = ({ view }: { view: ReferenceView }) => (
     <ReferenceSection
+        view={view}
         path="/articles"
         title="Articles"
-        createLabel="Créer un article"
+        createLabel="Ajouter un article"
         searchLabel="Rechercher un article"
         schema={itemSchema}
         inputSchema={itemInputSchema}
@@ -72,44 +77,65 @@ export const ItemsSection = () => (
     />
 )
 
-export const PackagingsSection = () => (
-    <ReferenceSection
-        path="/emballages"
-        title="Emballages"
-        createLabel="Créer un emballage"
-        searchLabel="Rechercher un emballage"
-        schema={packagingSchema}
-        inputSchema={packagingInputSchema}
-        fields={[
-            { name: 'name', label: 'Nom' },
-            ...dimensionFields.map((field) => ({
-                ...field,
-                label: field.label.replace(' (', ' intérieure ('),
-            })),
-            { name: 'weightGrams', label: 'Poids à vide (g)', inputMode: 'numeric' },
-        ]}
-        columns={[
-            { label: 'Nom', value: (packaging) => packaging.name },
-            ...boxColumns,
-            {
-                label: 'Poids à vide (g)',
-                value: (packaging) => formatNumber(packaging.weightGrams),
-            },
-        ]}
-        nameOf={(packaging) => packaging.name}
-        toForm={(packaging) => ({
-            name: packaging?.name ?? '',
-            ...boxValues(packaging),
-            weightGrams: String(packaging?.weightGrams ?? ''),
-        })}
-    />
-)
+export function PackagingsSection({ period }: { period: Period }) {
+    const { data, isError } = useParcelStatistics(period)
+    const usages = data?.packagings
+    const unnamed = usages?.find(({ packagingName }) => packagingName === null)?.parcels ?? 0
+
+    return (
+        <ReferenceSection
+            path="/emballages"
+            title="Emballages"
+            createLabel="Ajouter un emballage"
+            searchLabel="Rechercher un emballage"
+            note={
+                <>
+                    Utilisations : colis expédiés du {formatDay(period.start)} au{' '}
+                    {formatDay(period.end)}.
+                    {unnamed > 0 &&
+                        ` ${formatNumber(unnamed)} colis sans emballage enregistré ne sont pas répartis.`}
+                </>
+            }
+            schema={packagingSchema}
+            inputSchema={packagingInputSchema}
+            fields={[
+                { name: 'name', label: 'Nom' },
+                ...dimensionFields.map((field) => ({
+                    ...field,
+                    label: field.label.replace(' (', ' intérieure ('),
+                })),
+                { name: 'weightGrams', label: 'Poids à vide (g)', inputMode: 'numeric' },
+            ]}
+            columns={[
+                { label: 'Nom', value: (packaging) => packaging.name },
+                { ...boxColumns[0], label: 'Dimensions intérieures (mm)' },
+                boxColumns[1],
+                {
+                    label: 'Poids à vide (g)',
+                    value: (packaging) => formatNumber(packaging.weightGrams),
+                },
+                {
+                    label: 'Utilisations (12 mois)',
+                    value: ({ name }) => (
+                        <PackagingUsage name={name} usages={usages} isError={isError} />
+                    ),
+                },
+            ]}
+            nameOf={(packaging) => packaging.name}
+            toForm={(packaging) => ({
+                name: packaging?.name ?? '',
+                ...boxValues(packaging),
+                weightGrams: String(packaging?.weightGrams ?? ''),
+            })}
+        />
+    )
+}
 
 export const TownsSection = () => (
     <ReferenceSection
         path="/communes"
         title="Communes"
-        createLabel="Créer une commune"
+        createLabel="Ajouter une commune"
         searchLabel="Rechercher par début de nom ou de code postal"
         schema={townSchema}
         inputSchema={townInputSchema}
@@ -130,7 +156,7 @@ export const ShippingFeesSection = () => (
     <ReferenceSection
         path="/frais-envoi"
         title="Frais d’envoi"
-        createLabel="Créer une tranche"
+        createLabel="Ajouter une tranche"
         searchLabel="Rechercher une tranche"
         schema={shippingFeeSchema}
         inputSchema={shippingFeeInputSchema}

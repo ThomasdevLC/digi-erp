@@ -51,15 +51,7 @@ export function ShippedParcelsCard({ today }: CardProps) {
             icon="truck"
             label="Colis expédiés ce mois-ci"
             value={current && formatNumber(current.shippedOrders)}
-            hint={
-                current && (
-                    <Trend
-                        gap={current.shippedOrders - previous.shippedOrders}
-                        since="par rapport au mois précédent"
-                        same="Autant que le mois précédent"
-                    />
-                )
-            }
+            hint={previous && `Mois précédent : ${formatNumber(previous.shippedOrders)}`}
             error={error}
             onRetry={() => void refetch()}
         />
