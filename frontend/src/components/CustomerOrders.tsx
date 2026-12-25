@@ -14,7 +14,7 @@ export function CustomerOrders({ customerId }: { customerId: number }) {
     return (
         <section aria-labelledby="customer-orders-title">
             <h2 id="customer-orders-title">Commandes</h2>
-            <Link to="/commandes/nouvelle" search={{ client: customerId }}>
+            <Link to="/commandes/nouvelle" search={{ client: customerId }} className="button">
                 Créer une commande
             </Link>
             {orders.isPending && <p role="status">Chargement des commandes…</p>}

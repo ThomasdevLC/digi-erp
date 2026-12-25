@@ -1,5 +1,6 @@
 import { formatDate } from '@/lib/format'
 import type { History } from '@/schemas/customer.schema'
+import { Table } from './Table'
 
 const ACTIONS = { CREATED: 'Création', UPDATED: 'Modification', DELETED: 'Suppression' }
 
@@ -7,7 +8,7 @@ export function HistoryTable({ entries }: { entries: History }) {
     if (entries.length === 0) return <p>Aucune action enregistrée.</p>
 
     return (
-        <table>
+        <Table>
             <caption>Actions, de la plus récente à la plus ancienne</caption>
             <thead>
                 <tr>
@@ -27,6 +28,6 @@ export function HistoryTable({ entries }: { entries: History }) {
                     </tr>
                 ))}
             </tbody>
-        </table>
+        </Table>
     )
 }

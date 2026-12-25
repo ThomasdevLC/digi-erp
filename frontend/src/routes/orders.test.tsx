@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
-import { mockApi, operator, renderApp } from '@/test/render-app'
+import { expect, test } from 'vitest'
+import { answerDialog, mockApi, operator, renderApp } from '@/test/render-app'
 
 const date = '2026-01-01T10:00:00Z'
 const address = {
@@ -160,7 +160,6 @@ test('ships an order being prepared after a confirmation', async () => {
             return { body: current }
         },
     })
-    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
     const user = userEvent.setup()
     renderApp('/commandes/12')
 
@@ -168,11 +167,14 @@ test('ships an order being prepared after a confirmation', async () => {
     expect(screen.queryByRole('button', { name: 'Modifier' })).not.toBeInTheDocument()
     const button = screen.getByRole('button', { name: 'Expédier la commande' })
     await user.click(button)
+    await answerDialog('Revenir')
     expect(requests.some(({ method }) => method === 'POST')).toBe(false)
 
     await user.click(button)
+    await answerDialog('Continuer')
     expect(await screen.findByText('Expédiée')).toBeVisible()
     expect(button).not.toBeInTheDocument()
+    expect(requests.filter(({ method }) => method === 'POST')).toHaveLength(1)
     expect(await requests.find(({ method }) => method === 'POST')!.json()).toEqual({
         trackingNumber: 'AB1',
     })
@@ -188,11 +190,11 @@ test('shows the refusal and the new status when somebody else shipped the order'
             return { status: 409, body: { message: 'Commande déjà expédiée' } }
         },
     })
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const user = userEvent.setup()
     renderApp('/commandes/12')
 
     await user.click(await screen.findByRole('button', { name: 'Expédier la commande' }))
+    await answerDialog('Continuer')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Commande déjà expédiée')
     expect(await screen.findByText('Expédiée')).toBeVisible()
@@ -270,7 +272,6 @@ test('validates another packaging than the recommended one, after a confirmation
             return { body: current }
         },
     })
-    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
     const user = userEvent.setup()
     renderApp('/commandes/12')
 
@@ -282,12 +283,15 @@ test('validates another packaging than the recommended one, after a confirmation
     await user.click(screen.getByLabelText('Grand carton'))
     const button = screen.getByRole('button', { name: 'Valider le conditionnement' })
     await user.click(button)
+    await answerDialog('Revenir')
     expect(requests.some(({ method }) => method === 'POST')).toBe(false)
 
     await user.click(button)
+    await answerDialog('Continuer')
     expect(await screen.findByText('En préparation')).toBeVisible()
     expect(screen.getByText('13,90 € (Jusqu’à 5 kg)')).toBeVisible()
     expect(button).not.toBeInTheDocument()
+    expect(requests.filter(({ method }) => method === 'POST')).toHaveLength(1)
     expect(await requests.find(({ method }) => method === 'POST')!.json()).toEqual({
         packagingId: 2,
     })
@@ -319,12 +323,12 @@ test('keeps the choice and shows the shortage when the stock is insufficient', a
             body: { message: 'Stock insuffisant : Tasse (demandé 2, disponible 0)' },
         },
     })
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const user = userEvent.setup()
     renderApp('/commandes/12')
 
     await user.click(await screen.findByRole('button', { name: 'Calculer le conditionnement' }))
     await user.click(await screen.findByRole('button', { name: 'Valider le conditionnement' }))
+    await answerDialog('Continuer')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('disponible 0')
     expect(screen.getByLabelText('Petit carton (recommandé)')).toBeChecked()

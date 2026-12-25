@@ -1,0 +1,29 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 131px;
+  height: 32px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--status);
+  border-radius: var(--radius);
+  background-color: color-mix(in srgb, var(--status) 10%, white);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.DONE {
+  --status: var(--color-secondary);
+  color: #176c6d;
+}
+
+.ONGOING {
+  --status: var(--color-yellow);
+  color: #735600;
+}
+
+.PENDING {
+  --status: var(--color-grey);
+  color: var(--color-muted);
+}

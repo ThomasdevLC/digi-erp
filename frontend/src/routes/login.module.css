@@ -1,0 +1,34 @@
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 1rem;
+  background: linear-gradient(90deg, var(--color-primary), white);
+}
+
+.card {
+  width: min(100%, 520px);
+  padding: 1.5rem 3.25rem 3rem;
+  background-color: var(--color-background);
+}
+
+.card > img {
+  display: block;
+  margin: 0 auto;
+}
+
+.card h1 {
+  margin: 0.5rem 0 1.5rem;
+  text-align: center;
+}
+
+.card button {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 1.5rem 1.25rem 2rem;
+  }
+}

@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { fetchOrders } from '@/api/orders.api'
 import { formatDate, formatEuros, formatNumber } from '@/lib/format'
-import { ORDER_STATUSES } from '@/schemas/order.schema'
+import { StatusBadge } from './StatusBadge'
+import { Table } from './Table'
 
 interface OrdersTableProps {
     orders: Awaited<ReturnType<typeof fetchOrders>>
@@ -10,7 +11,7 @@ interface OrdersTableProps {
 }
 
 export const OrdersTable = ({ orders, headers }: OrdersTableProps) => (
-    <table>
+    <Table>
         <caption>{formatNumber(orders.totalElements)} commande(s) trouvée(s)</caption>
         <thead>{headers}</thead>
         <tbody>
@@ -28,7 +29,9 @@ export const OrdersTable = ({ orders, headers }: OrdersTableProps) => (
                     <td>
                         {order.customerFirstname} {order.customerLastname}
                     </td>
-                    <td>{ORDER_STATUSES[order.status]}</td>
+                    <td>
+                        <StatusBadge status={order.status} />
+                    </td>
                     <td>{formatDate(order.createdAt)}</td>
                     <td>{formatNumber(order.totalPoints)}</td>
                     <td>{formatEuros(order.totalValueCents)}</td>
@@ -36,5 +39,5 @@ export const OrdersTable = ({ orders, headers }: OrdersTableProps) => (
                 </tr>
             ))}
         </tbody>
-    </table>
+    </Table>
 )

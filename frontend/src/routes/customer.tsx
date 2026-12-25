@@ -4,6 +4,7 @@ import { CustomerForm } from '@/components/CustomerForm'
 import { CustomerOrders } from '@/components/CustomerOrders'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { HistoryTable } from '@/components/HistoryTable'
+import { useConfirm } from '@/hooks/useConfirm'
 import { useCustomer, useCustomerHistory, useDeleteCustomer } from '@/hooks/useCustomers'
 import { checkAccess } from '@/lib/access'
 import { formatAddress, formatDate } from '@/lib/format'
@@ -38,16 +39,23 @@ function CustomerDetail({ customer }: { customer: Customer }) {
     const navigate = Route.useNavigate()
     const history = useCustomerHistory(String(customer.id))
     const deletion = useDeleteCustomer()
+    const { confirm, dialog } = useConfirm()
     const [editing, setEditing] = useState(false)
     const name = `${customer.firstname} ${customer.lastname}`
 
-    const remove = () => {
-        if (!window.confirm(`Supprimer définitivement la fiche de ${name} ?`)) return
+    const remove = async () => {
+        const confirmed = await confirm({
+            title: 'Êtes-vous sûr de vouloir supprimer ce client ?',
+            message: `La fiche de ${name} sera supprimée définitivement.`,
+            danger: true,
+        })
+        if (!confirmed) return
         deletion.mutate(customer.id, { onSuccess: () => void navigate({ to: '/clients' }) })
     }
 
     return (
         <>
+            {dialog}
             <h1>
                 {customer.civility && `${CIVILITIES[customer.civility]} `}
                 {name}
@@ -79,7 +87,12 @@ function CustomerDetail({ customer }: { customer: Customer }) {
                     <button type="button" onClick={() => setEditing(true)}>
                         Modifier
                     </button>
-                    <button type="button" disabled={deletion.isPending} onClick={remove}>
+                    <button
+                        type="button"
+                        className="button-danger"
+                        disabled={deletion.isPending}
+                        onClick={() => void remove()}
+                    >
                         Supprimer
                     </button>
                     {deletion.error && <ErrorAlert error={deletion.error} />}

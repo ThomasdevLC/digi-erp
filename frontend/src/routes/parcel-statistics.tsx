@@ -6,6 +6,7 @@ import { formatEuros, formatMonth, formatNumber } from '@/lib/format'
 import { periodSearchSchema, toPeriod } from '@/schemas/statistics.schema'
 import type { Period } from '@/schemas/statistics.schema'
 import { Route as authenticatedRoute } from './authenticated'
+import { Table } from '@/components/Table'
 
 export const Route = createRoute({
     getParentRoute: () => authenticatedRoute,
@@ -41,7 +42,7 @@ function Parcels({ period }: { period: Period }) {
             {isPending && <p role="status">Chargement…</p>}
             {data && !isError && (
                 <>
-                    <table>
+                    <Table>
                         <caption>Activité par mois</caption>
                         <thead>
                             <tr>
@@ -59,7 +60,7 @@ function Parcels({ period }: { period: Period }) {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </Table>
                     <dl>
                         <dt>Poids total des colis expédiés</dt>
                         <dd>{formatNumber(data.totalWeightGrams)} g</dd>
@@ -69,7 +70,7 @@ function Parcels({ period }: { period: Period }) {
                     {data.packagings.length === 0 ? (
                         <p>Aucun colis expédié sur cette période.</p>
                     ) : (
-                        <table>
+                        <Table>
                             <caption>Colis par emballage</caption>
                             <thead>
                                 <tr>
@@ -85,7 +86,7 @@ function Parcels({ period }: { period: Period }) {
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
+                        </Table>
                     )}
                 </>
             )}

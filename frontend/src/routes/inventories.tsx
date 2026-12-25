@@ -7,6 +7,7 @@ import { checkAccess } from '@/lib/access'
 import { formatDate, formatNumber } from '@/lib/format'
 import { inventorySearchSchema } from '@/schemas/inventory.schema'
 import { Route as authenticatedRoute } from './authenticated'
+import { Table } from '@/components/Table'
 
 export const Route = createRoute({
     getParentRoute: () => authenticatedRoute,
@@ -24,7 +25,9 @@ function InventoriesPage() {
     return (
         <>
             <h1>Inventaires</h1>
-            <Link to="/inventaires/nouveau">Saisir un inventaire</Link>
+            <Link to="/inventaires/nouveau" className="button button-accent">
+                Saisir un inventaire
+            </Link>
             <div className="actions">
                 <DownloadButton
                     path="/documents/feuille-de-comptage.pdf"
@@ -39,7 +42,7 @@ function InventoriesPage() {
                 <p role="status">Aucun inventaire enregistré.</p>
             )}
             {inventories.data && inventories.data.content.length > 0 && (
-                <table>
+                <Table>
                     <caption>
                         {formatNumber(inventories.data.totalElements)} inventaire(s), du plus récent
                         au plus ancien
@@ -74,7 +77,7 @@ function InventoriesPage() {
                             </tr>
                         ))}
                     </tbody>
-                </table>
+                </Table>
             )}
             {inventories.data && (
                 <Pagination

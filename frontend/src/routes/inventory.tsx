@@ -5,6 +5,7 @@ import { useInventory } from '@/hooks/useInventories'
 import { checkAccess } from '@/lib/access'
 import { formatDate, formatGap, formatNumber } from '@/lib/format'
 import { Route as authenticatedRoute } from './authenticated'
+import { Table } from '@/components/Table'
 
 export const Route = createRoute({
     getParentRoute: () => authenticatedRoute,
@@ -37,7 +38,7 @@ function InventoryPage() {
                         path={`/documents/inventaires/${inventory.id}`}
                         label="Rapport (PDF)"
                     />
-                    <table>
+                    <Table>
                         <caption>Articles comptés</caption>
                         <thead>
                             <tr>
@@ -57,7 +58,7 @@ function InventoryPage() {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </Table>
                 </>
             )}
         </>

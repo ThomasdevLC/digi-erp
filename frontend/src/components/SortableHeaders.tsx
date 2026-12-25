@@ -1,3 +1,5 @@
+import { Icon } from './Icon'
+
 export type Direction = 'ASC' | 'DESC'
 
 interface SortableHeadersProps<S extends string> {
@@ -33,6 +35,16 @@ export function SortableHeaders<S extends string>({
                     {column.sort ? (
                         <button type="button" onClick={() => sortBy(column.sort!)}>
                             {column.label}
+                            <Icon
+                                name={
+                                    column.sort !== sort
+                                        ? 'sortable'
+                                        : direction === 'ASC'
+                                          ? 'ascending'
+                                          : 'descending'
+                                }
+                                size={16}
+                            />
                         </button>
                     ) : (
                         column.label

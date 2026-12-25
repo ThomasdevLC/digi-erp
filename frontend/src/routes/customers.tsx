@@ -11,6 +11,7 @@ import { formatNumber } from '@/lib/format'
 import { customerSearchSchema } from '@/schemas/customer.schema'
 import type { CustomerSort } from '@/schemas/customer.schema'
 import { Route as authenticatedRoute } from './authenticated'
+import { Table } from '@/components/Table'
 
 const COLUMNS: { label: string; sort?: CustomerSort }[] = [
     { label: 'Nom', sort: 'LASTNAME' },
@@ -37,7 +38,7 @@ function CustomersPage() {
     return (
         <>
             <h1>Clients</h1>
-            <button type="button" onClick={() => setCreating(true)}>
+            <button type="button" className="button-accent" onClick={() => setCreating(true)}>
                 Créer un client
             </button>
             {creating && (
@@ -67,7 +68,7 @@ function CustomersPage() {
             )}
             {customers.data?.content.length === 0 && <p role="status">Aucun client trouvé.</p>}
             {customers.data && customers.data.content.length > 0 && (
-                <table aria-busy={customers.isFetching}>
+                <Table aria-busy={customers.isFetching}>
                     <caption>
                         {formatNumber(customers.data.totalElements)} client(s) trouvé(s)
                     </caption>
@@ -102,7 +103,7 @@ function CustomersPage() {
                             </tr>
                         ))}
                     </tbody>
-                </table>
+                </Table>
             )}
             {customers.data && (
                 <Pagination

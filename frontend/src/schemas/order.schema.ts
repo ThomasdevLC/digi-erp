@@ -129,6 +129,7 @@ export const MAX_TRACKING_NUMBER_LENGTH = 50
 export type PackagingProposal = z.infer<typeof packagingProposalSchema>
 export type Order = z.infer<typeof orderSchema>
 export type OrderSearch = z.infer<typeof orderSearchSchema>
+export type OrderStatus = z.infer<typeof statusSchema>
 export type OrderSort = NonNullable<OrderSearch['sort']>
 export type OrderFormInput = z.input<typeof orderFormSchema>
 export type OrderFormOutput = z.output<typeof orderFormSchema>

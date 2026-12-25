@@ -1,0 +1,26 @@
+.badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 0.5rem;
+  border-radius: 7px;
+  background-color: color-mix(in srgb, var(--color-primary) 10%, white);
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge[data-role='OP_COLIS'] {
+  background-color: color-mix(in srgb, var(--color-yellow) 50%, white);
+}
+
+.badge[data-role='OP_STOCK'] {
+  background-color: color-mix(in srgb, var(--color-orange) 40%, white);
+}

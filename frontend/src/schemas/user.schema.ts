@@ -40,5 +40,17 @@ export const updateUserSchema = createUserSchema.extend({
 })
 
 export type User = z.infer<typeof userSchema>
+
+const ROLE_NAMES: Record<string, string> = {
+    ADMIN: 'Administrateur',
+    OP_COLIS: 'Opérateur colis',
+    OP_STOCK: 'Opérateur stock',
+}
+
+export const roleName = (role: string) => ROLE_NAMES[role] ?? role
+
+export const fullName = ({ firstname, lastname, email }: User) =>
+    [firstname, lastname].filter(Boolean).join(' ') || email
+
 export type UserFormInput = z.infer<typeof createUserSchema>
 export type UserChanges = Partial<UserFormInput> & { active?: boolean }
