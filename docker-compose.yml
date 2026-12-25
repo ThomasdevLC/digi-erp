@@ -42,7 +42,7 @@ services:
         condition: service_healthy
 
   db:
-    image: postgres
+    image: postgres:19
     restart: always
     environment:
       POSTGRES_DB: ${DB_NAME:-digicheese}
@@ -73,7 +73,7 @@ services:
       retries: 10
 
   adminer:
-    image: adminer
+    image: adminer:6.3.2
     ports:
       - 8081:8080
 
