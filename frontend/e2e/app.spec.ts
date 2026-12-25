@@ -1,6 +1,16 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { ADMIN, confirm, findEmail, logIn, menu, OP_COLIS, OP_STOCK } from './support'
+import {
+    ADMIN,
+    confirm,
+    findEmail,
+    logIn,
+    menu,
+    OP_COLIS,
+    OP_STOCK,
+    openHistory,
+    pick,
+} from './support'
 
 for (const { role, account, links } of [
     {
@@ -72,7 +82,7 @@ test('an account is created, then disabled while in use', async ({ page, browser
     await page.getByLabel('Email').fill(account.email.toUpperCase())
     await page.getByLabel('Mot de passe').fill(account.password)
     await page.getByLabel('Opérateur colis').check()
-    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await page.getByRole('button', { name: 'Valider' }).click()
     const row = page.getByRole('row').filter({ hasText: account.email })
     await expect(row).toContainText('Actif')
 
@@ -144,7 +154,7 @@ test('an item is created, found in the stocks, updated and deleted', async ({ pa
 
     await menu(page).getByRole('link', { name: 'Stocks' }).click()
     await page.getByLabel('Rechercher un article').fill(name)
-    await expect(row.getByRole('cell').nth(1)).toHaveText('0')
+    await expect(row.getByRole('cell').nth(1)).toHaveText('0 Rupture')
 
     await menu(page).getByRole('link', { name: 'Catalogue' }).click()
     await page.getByLabel('Rechercher un article').fill(name)
@@ -240,19 +250,35 @@ test('a customer is created with an address and its history', async ({ page }) =
     await page.getByLabel('Prénom', { exact: true }).fill('Alix')
     await page.getByLabel('Numéro').fill('3 ter')
     await page.getByLabel('Voie').fill('rue des Lilas')
-    await page.getByLabel('Rechercher une commune').fill('010')
+    await page.getByRole('combobox', { name: 'Commune' }).fill('010')
     await expect(page.getByText('1 résultat(s)')).toBeVisible()
-    await page.getByLabel('Commune', { exact: true }).selectOption('01000 Bourg-en-Bresse')
-    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await page.getByRole('option', { name: '01000 Bourg-en-Bresse' }).click()
+    await page.getByRole('button', { name: 'Valider' }).click()
 
     await expect(page.getByRole('heading', { name: `Alix ${lastname}` })).toBeVisible()
     await expect(page.getByText('3 ter rue des Lilas, 01000 Bourg-en-Bresse')).toBeVisible()
+    await openHistory(page)
     await expect(page.getByRole('row').nth(1)).toContainText('Fiche client créée')
     await expect(page.getByRole('row').nth(1)).toContainText(OP_COLIS.email)
 
     await page.getByRole('link', { name: 'Retour aux clients' }).click()
     await page.getByLabel('Rechercher par nom').fill(lastname)
     await expect(page.locator('tbody tr')).toHaveCount(1)
+})
+
+test('a repeated Escape never loses what was typed', async ({ page }) => {
+    await logIn(page, OP_COLIS)
+    await menu(page).getByRole('link', { name: 'Clients' }).click()
+    await page.getByRole('button', { name: 'Créer un client' }).click()
+    await page.getByLabel('Nom', { exact: true }).fill('Durand')
+
+    // Opens the question, closes it, then opens it again
+    for (const dialogs of [2, 1, 2, 1]) {
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('dialog')).toHaveCount(dialogs)
+    }
+
+    await expect(page.getByLabel('Nom', { exact: true })).toHaveValue('Durand')
 })
 
 test('customers and orders are hidden from stock operators', async ({ page }) => {
@@ -270,18 +296,18 @@ test('an order is refused without enough stock, then created from a customer', a
     await menu(page).getByRole('link', { name: 'Clients' }).click()
     await page.getByRole('link', { name: 'Ouvrir la fiche de Alix Durand' }).click()
     await page.getByRole('link', { name: 'Créer une commande' }).click()
-    await page.getByLabel('Rechercher un article').fill('cloche')
-    await page.getByLabel('Ajouter un article').selectOption('Cloche en verre (en stock : 6)')
+    await pick(page, 'Ajouter un article', 'cloche', /^Cloche en verre 6 en stock/)
     await page.getByLabel('Quantité de Cloche en verre').fill('7')
     await page.getByRole('button', { name: 'Enregistrer' }).click()
     await expect(page.getByRole('alert')).toContainText('(demandé 7, disponible 6)')
 
     await page.getByLabel('Quantité de Cloche en verre').fill('2')
-    await expect(page.getByText('Total : 400 points, 84,00 €')).toBeVisible()
+    await expect(page.getByText('400 points, 84,00 €')).toBeVisible()
     await page.getByRole('button', { name: 'Enregistrer' }).click()
 
     await expect(page.getByRole('heading', { name: /^Commande \d+$/ })).toBeVisible()
     await expect(page.getByText('En attente', { exact: true })).toBeVisible()
+    await openHistory(page)
     await expect(page.getByText('Commande créée')).toBeVisible()
     await page.getByRole('link', { name: 'Alix Durand' }).click()
     await expect(page.getByRole('link', { name: /Ouvrir la commande/ })).toHaveCount(1)
@@ -293,10 +319,8 @@ test('an order is created, packed in another packaging than advised, then shippe
     await logIn(page, OP_COLIS)
     await menu(page).getByRole('link', { name: 'Commandes' }).click()
     await page.getByRole('link', { name: 'Créer une commande' }).click()
-    await page.getByLabel('Rechercher un client').fill('jeanne')
-    await page.getByLabel('Client', { exact: true }).selectOption('Jeanne Petit')
-    await page.getByLabel('Rechercher un article').fill('tablier')
-    await page.getByLabel('Ajouter un article').selectOption('Tablier Digicheese (en stock : 54)')
+    await pick(page, 'Client', 'jeanne', /^Jeanne Petit/)
+    await pick(page, 'Ajouter un article', 'tablier', /^Tablier Digicheese 54 en stock/)
     await page.getByRole('button', { name: 'Enregistrer' }).click()
 
     await page.getByRole('button', { name: 'Calculer le conditionnement' }).click()
@@ -310,10 +334,11 @@ test('an order is created, packed in another packaging than advised, then shippe
     await expect(page.getByText('960 g', { exact: true })).toBeVisible()
     await expect(page.getByText("7,90 € (Jusqu'à 1 kg)")).toBeVisible()
 
-    await page.getByLabel('Numéro de suivi').fill('E2E-42')
     await page.getByRole('button', { name: 'Expédier la commande' }).click()
-    await confirm(page)
+    await page.getByRole('dialog').getByLabel('Numéro de suivi').fill('E2E-42')
+    await page.getByRole('button', { name: 'Confirmer l’expédition' }).click()
     await expect(page.getByText('Expédiée', { exact: true })).toBeVisible()
+    await openHistory(page)
     await expect(page.getByText('Statut : En préparation → Expédiée')).toBeVisible()
     await page.reload()
     await expect(page.getByLabel('Numéro de suivi')).toHaveValue('E2E-42')

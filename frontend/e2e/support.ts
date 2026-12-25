@@ -27,3 +27,12 @@ export async function findEmail(request: APIRequestContext, recipient: string) {
     const email = await request.get(`${api}/message/${messages[0].ID}`)
     return (await email.json()) as { Subject: string; Text: string }
 }
+
+// Finds an element in a field whose results open below
+export async function pick(page: Page, label: string, search: string, option: RegExp | string) {
+    await page.getByRole('combobox', { name: label }).fill(search)
+    await page.getByRole('option', { name: option }).click()
+}
+
+// The history of a record is folded
+export const openHistory = (page: Page) => page.getByText('Historique', { exact: true }).click()
