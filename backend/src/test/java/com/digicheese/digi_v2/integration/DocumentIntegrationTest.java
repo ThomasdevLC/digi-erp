@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.openpdf.text.pdf.PdfReader;
 import org.openpdf.text.pdf.parser.PdfTextExtractor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -117,7 +118,7 @@ class DocumentIntegrationTest {
 
     @Test
     void answersNotFoundForAnUnknownInventory() throws Exception {
-        mockMvc.perform(get("/documents/inventaires/-1"))
+        mockMvc.perform(get("/documents/inventaires/-1").accept(MediaType.APPLICATION_PDF))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Aucun inventaire avec le numéro -1"));
     }

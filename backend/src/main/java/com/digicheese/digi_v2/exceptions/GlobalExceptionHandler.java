@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -198,6 +199,8 @@ public class GlobalExceptionHandler {
             HttpServletRequest request) {
         return ResponseEntity.status(status)
                 .headers(headers)
+                // Whatever the client accepts: the error of a file to download is not a file
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(new ErrorResponseDTO(status, message, request.getRequestURI(), fieldErrors));
     }
 }
