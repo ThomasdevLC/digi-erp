@@ -50,7 +50,7 @@ class FlywayMigrationIntegrationTest {
     void createsTheSchemaAndTheSystemRolesOnAnEmptyDatabase() throws Exception {
         migrate();
 
-        assertThat(appliedMigrations()).containsExactly("1:SQL", "2:SQL", "3:SQL", "4:SQL");
+        assertThat(appliedMigrations()).containsExactly("1:SQL", "2:SQL", "3:SQL", "4:SQL", "5:SQL");
         assertThat(roleLabels()).containsExactly("ADMIN", "OP_COLIS", "OP_STOCK");
         assertThat(count("users")).isZero();
     }
@@ -61,7 +61,7 @@ class FlywayMigrationIntegrationTest {
 
         migrate();
 
-        assertThat(appliedMigrations()).containsExactly("1:BASELINE", "2:SQL", "3:SQL", "4:SQL");
+        assertThat(appliedMigrations()).containsExactly("1:BASELINE", "2:SQL", "3:SQL", "4:SQL", "5:SQL");
         assertThat(roleLabels()).containsExactly("ADMIN", "OP_COLIS", "AUDITEUR", "OP_STOCK");
         assertThat(jdbcTemplate.queryForList("SELECT email || ':' || password FROM users ORDER BY id", String.class))
                 .containsExactly("alice@example.com:hash-alice", "bob@example.com:hash-bob");

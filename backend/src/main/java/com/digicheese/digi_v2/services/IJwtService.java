@@ -1,13 +1,13 @@
 package com.digicheese.digi_v2.services;
 
+import com.digicheese.digi_v2.models.User;
 import java.util.Date;
-import org.springframework.security.core.userdetails.UserDetails;
 
 public interface IJwtService {
 
-    String generateToken(UserDetails userDetails);
+    String generateToken(User user);
 
-    boolean isTokenValid(String token, UserDetails userDetails);
+    boolean isTokenValid(String token, User user);
 
     String extractUsername(String token);
 

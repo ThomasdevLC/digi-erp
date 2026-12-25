@@ -87,6 +87,9 @@ public class UserService implements IUserService {
             checkAnotherActiveAdminRemains(user);
         }
         user.setRoles(newRoles);
+        if (user.isActive() && !newActive) {
+            user.invalidateTokens();
+        }
         user.setActive(newActive);
 
         if (dto.getFirstname() != null && !dto.getFirstname().trim().isEmpty()) {
@@ -111,6 +114,7 @@ public class UserService implements IUserService {
 
         if (dto.getPassword() != null) {
             user.setPassword(passwordEncoder.encode(dto.getPassword()));
+            user.invalidateTokens();
         }
 
         User updated = userRepository.save(user);
