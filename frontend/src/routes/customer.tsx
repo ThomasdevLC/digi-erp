@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { createRoute, Link } from '@tanstack/react-router'
+import { Avatar } from '@/components/Avatar'
 import { CustomerForm } from '@/components/CustomerForm'
 import { CustomerOrders } from '@/components/CustomerOrders'
 import { ErrorAlert } from '@/components/ErrorAlert'
-import { HistoryTable } from '@/components/HistoryTable'
+import { HistoryPanel } from '@/components/HistoryPanel'
+import { Panel } from '@/components/Panel'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useCustomer, useCustomerHistory, useDeleteCustomer } from '@/hooks/useCustomers'
 import { checkAccess } from '@/lib/access'
@@ -56,55 +58,59 @@ function CustomerDetail({ customer }: { customer: Customer }) {
     return (
         <>
             {dialog}
-            <h1>
-                {customer.civility && `${CIVILITIES[customer.civility]} `}
-                {name}
-            </h1>
-            {editing ? (
-                <CustomerForm
-                    customer={customer}
-                    onSaved={() => setEditing(false)}
-                    onCancel={() => setEditing(false)}
-                />
-            ) : (
-                <>
-                    <dl>
-                        <dt>Email</dt>
-                        <dd>{customer.email ?? 'Non renseigné'}</dd>
-                        <dt>Téléphone</dt>
-                        <dd>{customer.phone ?? 'Non renseigné'}</dd>
-                        <dt>Dernière modification</dt>
-                        <dd>
-                            {formatDate(customer.updatedAt)} par {customer.updatedBy}
-                        </dd>
-                    </dl>
-                    <h2>Adresses</h2>
-                    <ul>
-                        {customer.addresses.map((address) => (
-                            <li key={address.id}>{formatAddress(address)}</li>
-                        ))}
-                    </ul>
-                    <button type="button" onClick={() => setEditing(true)}>
-                        Modifier
-                    </button>
+            {editing && <CustomerForm customer={customer} onClose={() => setEditing(false)} />}
+            <div className="page-header">
+                <div>
+                    <div className="page-title">
+                        <Avatar name={name} isLarge />
+                        <h1>
+                            {customer.civility && `${CIVILITIES[customer.civility]} `}
+                            {name}
+                        </h1>
+                    </div>
+                    <p className="note">
+                        Dernière modification : {formatDate(customer.updatedAt)} par{' '}
+                        {customer.updatedBy}
+                    </p>
+                </div>
+                <div className="actions">
                     <button
                         type="button"
-                        className="button-danger"
+                        className="button-quiet button-danger"
                         disabled={deletion.isPending}
                         onClick={() => void remove()}
                     >
                         Supprimer
                     </button>
-                    {deletion.error && <ErrorAlert error={deletion.error} />}
-                </>
-            )}
-            <CustomerOrders customerId={customer.id} />
-            <h2>Historique</h2>
-            {history.isPending && <p role="status">Chargement de l’historique…</p>}
-            {history.isError && (
-                <ErrorAlert error={history.error} onRetry={() => void history.refetch()} />
-            )}
-            {history.data && <HistoryTable entries={history.data} />}
+                    <button type="button" onClick={() => setEditing(true)}>
+                        Modifier
+                    </button>
+                    <Link
+                        to="/commandes/nouvelle"
+                        search={{ client: customer.id }}
+                        className="button button-accent"
+                    >
+                        Créer une commande
+                    </Link>
+                </div>
+            </div>
+            {deletion.error && <ErrorAlert error={deletion.error} />}
+            <div className="split split-reversed">
+                <Panel title="Coordonnées">
+                    <dl className="details">
+                        <dt>Email</dt>
+                        <dd>{customer.email ?? 'Non renseigné'}</dd>
+                        <dt>Téléphone</dt>
+                        <dd>{customer.phone ?? 'Non renseigné'}</dd>
+                        <dt>{customer.addresses.length > 1 ? 'Adresses' : 'Adresse'}</dt>
+                        {customer.addresses.map((address) => (
+                            <dd key={address.id}>{formatAddress(address)}</dd>
+                        ))}
+                    </dl>
+                </Panel>
+                <CustomerOrders customerId={customer.id} />
+            </div>
+            <HistoryPanel history={history} />
         </>
     )
 }

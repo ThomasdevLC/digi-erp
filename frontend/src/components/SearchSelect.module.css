@@ -1,0 +1,72 @@
+.container {
+  position: relative;
+  max-width: var(--search-width, 28rem);
+}
+
+.container :global(.field) {
+  max-width: none;
+}
+
+.popup {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  z-index: 2;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background-color: var(--color-surface);
+  box-shadow: 0 8px 24px #10182826;
+}
+
+.popup ul {
+  max-height: 17rem;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.popup li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0.625rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.popup li:hover {
+  background-color: #f3f5f7;
+}
+
+.popup li[aria-selected='true'] {
+  background-color: color-mix(in srgb, var(--color-secondary) 15%, white);
+}
+
+.popup li[aria-disabled='true'] {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.detail {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  text-align: right;
+}
+
+.popup p {
+  margin: 0;
+  padding: 0.5rem 0.875rem;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.popup ul + p {
+  border-top: 1px solid var(--color-border);
+}
+
+.empty {
+  margin: 0;
+}

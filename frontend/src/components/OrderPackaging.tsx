@@ -1,36 +1,33 @@
 import { useId, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { useConfirm } from '@/hooks/useConfirm'
-import { useCalculatePackaging, useValidatePackaging } from '@/hooks/useOrders'
+import { useValidatePackaging } from '@/hooks/useOrders'
+import type { useCalculatePackaging } from '@/hooks/useOrders'
 import { formatEuros, formatNumber, formatVolume } from '@/lib/format'
 import type { Order, PackagingProposal } from '@/schemas/order.schema'
 import { ErrorAlert } from './ErrorAlert'
 import { Table } from './Table'
+import styles from './OrderPackaging.module.css'
 
-export function OrderPackaging({ order }: { order: Order }) {
-    const calculation = useCalculatePackaging(order.id)
+interface OrderPackagingProps {
+    order: Order
+    calculation: ReturnType<typeof useCalculatePackaging>
+}
 
+// The calculation is started from the top of the page, its result is shown here
+export function OrderPackaging({ order, calculation }: OrderPackagingProps) {
     if (order.parcel) return <ParcelDetail parcel={order.parcel} />
     if (order.status !== 'PENDING') return <p>Aucun conditionnement enregistré.</p>
-
+    if (calculation.isPending) return <p role="status">Calcul…</p>
+    if (calculation.error) return <ErrorAlert error={calculation.error} />
     return (
-        <>
-            <button
-                type="button"
-                disabled={calculation.isPending}
-                onClick={() => calculation.mutate()}
-            >
-                {calculation.isPending ? 'Calcul…' : 'Calculer le conditionnement'}
-            </button>
-            {calculation.error && <ErrorAlert error={calculation.error} />}
-            {calculation.data && (
-                <PackagingChoice
-                    key={calculation.submittedAt}
-                    orderId={order.id}
-                    proposal={calculation.data}
-                />
-            )}
-        </>
+        calculation.data && (
+            <PackagingChoice
+                key={calculation.submittedAt}
+                orderId={order.id}
+                proposal={calculation.data}
+            />
+        )
     )
 }
 
@@ -78,7 +75,11 @@ function PackagingChoice({ orderId, proposal }: PackagingChoiceProps) {
     }
 
     return (
-        <form onSubmit={(event) => void validate(event)} aria-label="Choix de l’emballage">
+        <form
+            className={styles.choice}
+            onSubmit={(event) => void validate(event)}
+            aria-label="Choix de l’emballage"
+        >
             {dialog}
             <p>
                 Articles : {formatVolume(proposal.itemsVolumeMm3)} cm³,{' '}

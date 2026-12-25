@@ -33,7 +33,12 @@
   padding: 1rem 1.25rem;
 }
 
-.body h3:first-child {
+.body > dl {
+  margin: 0;
+}
+
+.body h3:first-child,
+.body > p:first-child {
   margin-top: 0;
 }
 

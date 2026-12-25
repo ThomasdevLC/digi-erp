@@ -1,0 +1,8 @@
+.documents {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.documents button {
+  width: 100%;
+}

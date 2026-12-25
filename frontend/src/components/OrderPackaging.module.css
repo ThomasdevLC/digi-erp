@@ -1,0 +1,9 @@
+/* Five columns beside the delivery: every one of them stays in sight */
+.choice :is(th, td) {
+  padding-inline: 0.5rem;
+}
+
+.choice ul {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}

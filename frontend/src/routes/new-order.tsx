@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { fetchCustomers } from '@/api/customers.api'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { OrderForm } from '@/components/OrderForm'
+import { Panel } from '@/components/Panel'
 import { SearchSelect } from '@/components/SearchSelect'
 import { useCustomer } from '@/hooks/useCustomers'
 import { checkAccess } from '@/lib/access'
@@ -22,22 +23,23 @@ function NewOrderPage() {
 
     return (
         <>
-            <h1>Nouvelle commande</h1>
+            <Link to="/commandes">Retour aux commandes</Link>
+            <div className="page-header">
+                <h1>Nouvelle commande</h1>
+            </div>
             {client === undefined ? (
-                <SearchSelect
-                    name="customers"
-                    searchLabel="Rechercher un client (nom, prénom ou email)"
-                    label="Client"
-                    placeholder="Choisissez un client"
-                    fetchOptions={(search) => fetchCustomers({ search })}
-                    optionLabel={({ firstname, lastname, email }) =>
-                        `${firstname} ${lastname}${email ? ` (${email})` : ''}`
-                    }
-                    value={null}
-                    onChange={(customer) =>
-                        customer && void navigate({ search: { client: customer.id } })
-                    }
-                />
+                <Panel title="Pour quel client ?">
+                    <SearchSelect
+                        name="customers"
+                        label="Client"
+                        placeholder="Rechercher par nom, prénom ou email"
+                        fetchOptions={(search) => fetchCustomers({ search })}
+                        optionLabel={({ firstname, lastname }) => `${firstname} ${lastname}`}
+                        optionDetail={({ email }) => email}
+                        value={null}
+                        onChange={({ id }) => void navigate({ search: { client: id } })}
+                    />
+                </Panel>
             ) : (
                 <NewOrderForm key={client} customerId={String(client)} />
             )}
@@ -53,14 +55,11 @@ function NewOrderForm({ customerId }: { customerId: string }) {
         <>
             {customer.isPending && <p role="status">Chargement…</p>}
             {customer.isError && (
-                <ErrorAlert error={customer.error} onRetry={() => void customer.refetch()} />
+                <>
+                    <ErrorAlert error={customer.error} onRetry={() => void customer.refetch()} />
+                    <Link to="/commandes/nouvelle">Changer de client</Link>
+                </>
             )}
-            {customer.data && (
-                <p>
-                    Client : {customer.data.firstname} {customer.data.lastname}
-                </p>
-            )}
-            <Link to="/commandes/nouvelle">Changer de client</Link>
             {customer.data && (
                 <OrderForm
                     customer={customer.data}
@@ -70,6 +69,7 @@ function NewOrderForm({ customerId }: { customerId: string }) {
                             params: { orderId: String(id) },
                         })
                     }
+                    onChangeCustomer={() => void navigate({ search: {} })}
                     onCancel={() => void navigate({ to: '/commandes' })}
                 />
             )}
