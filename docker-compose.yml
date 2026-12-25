@@ -73,6 +73,15 @@ services:
       timeout: 3s
       retries: 10
 
+  # Test mailbox: keeps every email, never delivers any. Read them on http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: always
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+    ports:
+      - 127.0.0.1:8025:8025
+
   adminer:
     image: adminer:6.3.2
     ports:
