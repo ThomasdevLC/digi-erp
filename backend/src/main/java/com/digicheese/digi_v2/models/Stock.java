@@ -35,6 +35,14 @@ public class Stock extends AuditedEntity {
         this.quantity = quantity;
     }
 
+    // Quantity noticed on the shelves: correction or inventory
+    public void adjustTo(int newQuantity) {
+        if (newQuantity < 0) {
+            throw new IllegalArgumentException("La quantité en stock ne peut pas être négative");
+        }
+        quantity = newQuantity;
+    }
+
     public void takeOut(int removedQuantity) {
         if (removedQuantity <= 0 || removedQuantity > quantity) {
             throw new IllegalArgumentException("Sortie de stock impossible : " + removedQuantity);
