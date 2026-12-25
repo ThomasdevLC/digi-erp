@@ -1,10 +1,6 @@
 package com.digicheese.digi_v2.controllers;
 
-import com.digicheese.digi_v2.dtos.DocumentDTO;
 import com.digicheese.digi_v2.services.IDocumentService;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,7 +31,7 @@ public class DocumentController implements DocumentControllerSwaggerDoc {
     @Override
     @GetMapping("/etat-des-stocks.pdf")
     public ResponseEntity<byte[]> createStockReport() {
-        return download(documentService.createStockReport());
+        return FileResponse.of(documentService.createStockReport());
     }
 
     /**
@@ -46,7 +42,7 @@ public class DocumentController implements DocumentControllerSwaggerDoc {
     @Override
     @GetMapping("/etat-des-stocks.csv")
     public ResponseEntity<byte[]> createStockCsv() {
-        return download(documentService.createStockCsv());
+        return FileResponse.of(documentService.createStockCsv());
     }
 
     /**
@@ -57,7 +53,7 @@ public class DocumentController implements DocumentControllerSwaggerDoc {
     @Override
     @GetMapping("/feuille-de-comptage.pdf")
     public ResponseEntity<byte[]> createCountingSheet() {
-        return download(documentService.createCountingSheet());
+        return FileResponse.of(documentService.createCountingSheet());
     }
 
     /**
@@ -69,15 +65,6 @@ public class DocumentController implements DocumentControllerSwaggerDoc {
     @Override
     @GetMapping("/inventaires/{id}")
     public ResponseEntity<byte[]> createInventoryReport(@PathVariable Integer id) {
-        return download(documentService.createInventoryReport(id));
-    }
-
-    private static ResponseEntity<byte[]> download(DocumentDTO document) {
-        ContentDisposition disposition =
-                ContentDisposition.attachment().filename(document.filename()).build();
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(document.contentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
-                .body(document.content());
+        return FileResponse.of(documentService.createInventoryReport(id));
     }
 }
