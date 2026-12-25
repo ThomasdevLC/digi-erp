@@ -1,6 +1,6 @@
 package com.digicheese.digi_v2.services;
 
-import static com.digicheese.digi_v2.TestDtos.fromJson;
+import static com.digicheese.digi_v2.TestData.fromJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;

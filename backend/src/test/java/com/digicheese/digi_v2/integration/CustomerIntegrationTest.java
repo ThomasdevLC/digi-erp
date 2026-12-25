@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.digicheese.digi_v2.ApiTest;
 import com.digicheese.digi_v2.models.Town;
 import com.digicheese.digi_v2.repositories.AddressRepository;
 import com.digicheese.digi_v2.repositories.TownRepository;
@@ -16,9 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,10 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 @IntegrationTest
 @Transactional
 @WithMockUser(username = "anna@example.com", roles = "OP_COLIS")
-class CustomerIntegrationTest {
-
-    @Autowired
-    private MockMvc mockMvc;
+class CustomerIntegrationTest extends ApiTest {
 
     @Autowired
     private TownRepository townRepository;
@@ -66,9 +62,9 @@ class CustomerIntegrationTest {
                 .andExpect(jsonPath("$.updatedBy").value("anna@example.com"));
         reload();
 
-        mockMvc.perform(get("/clients/" + id))
+        perform(get("/clients/" + id))
                 .andExpect(jsonPath("$.addresses.length()").value(2));
-        mockMvc.perform(get("/clients/" + id + "/historique"))
+        perform(get("/clients/" + id + "/historique"))
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].action").value("UPDATED"))
                 .andExpect(jsonPath("$[0].author").value("anna@example.com"))
@@ -86,7 +82,7 @@ class CustomerIntegrationTest {
         reload();
 
         assertThat(addressRepository.count()).isEqualTo(1);
-        mockMvc.perform(get("/clients/" + id + "/historique"))
+        perform(get("/clients/" + id + "/historique"))
                 .andExpect(jsonPath("$[0].detail").value("Champs modifiés : adresse supprimée, adresse ajoutée"));
     }
 
@@ -112,11 +108,11 @@ class CustomerIntegrationTest {
         reload();
 
         deleteTown().andExpect(status().isConflict());
-        send(HttpMethod.DELETE, "/clients/" + id, "").andExpect(status().isNoContent());
+        send(HttpMethod.DELETE, "/clients/" + id).andExpect(status().isNoContent());
         reload();
 
         assertThat(addressRepository.count()).isZero();
-        send(HttpMethod.GET, "/clients/" + id, "").andExpect(status().isNotFound());
+        send(HttpMethod.GET, "/clients/" + id).andExpect(status().isNotFound());
         deleteTown().andExpect(status().isNoContent());
     }
 
@@ -129,7 +125,7 @@ class CustomerIntegrationTest {
     }
 
     private ResultActions deleteTown() throws Exception {
-        return mockMvc.perform(request(HttpMethod.DELETE, "/communes/" + townId)
+        return perform(request(HttpMethod.DELETE, "/communes/" + townId)
                 .with(user("admin@example.com").roles("ADMIN")));
     }
 
@@ -138,15 +134,12 @@ class CustomerIntegrationTest {
         for (int i = 0; i < parameters.length; i += 2) {
             search.param(parameters[i], parameters[i + 1]);
         }
-        return mockMvc.perform(search);
+        return perform(search);
     }
 
     private String create(String lastname, String firstname, String email) throws Exception {
-        return send(HttpMethod.POST, "/clients", customer(lastname, firstname, email))
-                .andExpect(status().isCreated())
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
+        return content(send(HttpMethod.POST, "/clients", customer(lastname, firstname, email))
+                .andExpect(status().isCreated()));
     }
 
     private String customer(String lastname, String firstname, String email) {
@@ -159,10 +152,5 @@ class CustomerIntegrationTest {
     private void reload() {
         entityManager.flush();
         entityManager.clear();
-    }
-
-    private ResultActions send(HttpMethod method, String path, String body) throws Exception {
-        return mockMvc.perform(
-                request(method, path).contentType(MediaType.APPLICATION_JSON).content(body));
     }
 }

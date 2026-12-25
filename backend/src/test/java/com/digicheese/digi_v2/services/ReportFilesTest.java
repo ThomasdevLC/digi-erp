@@ -1,5 +1,6 @@
 package com.digicheese.digi_v2.services;
 
+import static com.digicheese.digi_v2.TestData.firstPageOf;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
@@ -41,10 +42,7 @@ class ReportFilesTest {
     void keepsLettersOutsideTheFrenchAlphabet() throws IOException {
         byte[] content =
                 new PdfReport("Œufs", "").addColumn("Łódź €", 1).addRow("Ελιά").toBytes();
-
-        PdfReader reader = new PdfReader(content);
-        assertThat(new PdfTextExtractor(reader).getTextFromPage(1)).contains("Œufs", "Łódź €", "Ελιά");
-        reader.close();
+        assertThat(firstPageOf(content)).contains("Œufs", "Łódź €", "Ελιά");
     }
 
     @Test
