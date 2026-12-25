@@ -35,9 +35,9 @@ class StockIntegrationTest {
 
     @BeforeEach
     void createStocks() {
-        create(new Item("Tasse bleue", 300, 100, 90, 80, 40), 12);
-        create(new Item("Grande tasse", 500, 3000, 2000, 1000, 60), 0);
-        create(new Item("Planche 100% bois", 900, 350, 220, 20, 120), 5);
+        create(new Item("Tasse bleue", 300, 100, 90, 80, 40, 1000), 12);
+        create(new Item("Grande tasse", 500, 3000, 2000, 1000, 60, 1000), 0);
+        create(new Item("Planche 100% bois", 900, 350, 220, 20, 120, 1000), 5);
     }
 
     @ParameterizedTest
