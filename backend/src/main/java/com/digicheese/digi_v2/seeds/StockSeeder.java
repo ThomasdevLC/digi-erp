@@ -14,6 +14,8 @@ import org.springframework.stereotype.Component;
 @Order(1)
 public class StockSeeder implements CommandLineRunner {
 
+    private boolean createdItems;
+
     private final ItemRepository itemRepository;
     private final StockRepository stockRepository;
 
@@ -27,6 +29,7 @@ public class StockSeeder implements CommandLineRunner {
         if (itemRepository.count() > 0) {
             return;
         }
+        createdItems = true;
 
         create(new Item("Tasse à fromage", 320, 110, 90, 95, 40, 1290), 120);
         create(new Item("Planche à découper", 850, 350, 220, 20, 120, 2490), 35);
@@ -40,6 +43,11 @@ public class StockSeeder implements CommandLineRunner {
         create(new Item("Livre de recettes", 640, 260, 200, 22, 110, 2200), 0);
         create(new Item("Set à raclette", 1500, 320, 240, 120, 250, 3900), 9);
         create(new Item("Torchon à carreaux", 90, 250, 180, 15, 30, 650), 150);
+    }
+
+    // True when the items have just been created, by this very startup
+    boolean hasCreatedItems() {
+        return createdItems;
     }
 
     private void create(Item item, int quantity) {

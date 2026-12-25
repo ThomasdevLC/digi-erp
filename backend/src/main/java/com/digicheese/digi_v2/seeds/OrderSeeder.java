@@ -7,7 +7,6 @@ import com.digicheese.digi_v2.dtos.ShipmentDTO;
 import com.digicheese.digi_v2.exceptions.BusinessRuleException;
 import com.digicheese.digi_v2.models.Customer;
 import com.digicheese.digi_v2.repositories.CustomerRepository;
-import com.digicheese.digi_v2.repositories.OrderRepository;
 import com.digicheese.digi_v2.repositories.StockRepository;
 import com.digicheese.digi_v2.services.ICustomerService;
 import com.digicheese.digi_v2.services.IOrderPackagingService;
@@ -27,7 +26,8 @@ public class OrderSeeder implements CommandLineRunner {
 
     private static final int TOO_MANY_ITEMS = 9;
 
-    private final OrderRepository orderRepository;
+    private final StockSeeder stockSeeder;
+    private final CustomerSeeder customerSeeder;
     private final CustomerRepository customerRepository;
     private final StockRepository stockRepository;
     private final ICustomerService customerService;
@@ -35,13 +35,15 @@ public class OrderSeeder implements CommandLineRunner {
     private final IOrderPackagingService orderPackagingService;
 
     public OrderSeeder(
-            OrderRepository orderRepository,
+            StockSeeder stockSeeder,
+            CustomerSeeder customerSeeder,
             CustomerRepository customerRepository,
             StockRepository stockRepository,
             ICustomerService customerService,
             IOrderService orderService,
             IOrderPackagingService orderPackagingService) {
-        this.orderRepository = orderRepository;
+        this.stockSeeder = stockSeeder;
+        this.customerSeeder = customerSeeder;
         this.customerRepository = customerRepository;
         this.stockRepository = stockRepository;
         this.customerService = customerService;
@@ -49,18 +51,19 @@ public class OrderSeeder implements CommandLineRunner {
         this.orderPackagingService = orderPackagingService;
     }
 
-    // Goes through the services, so that demo orders follow the same rules as the real ones
+    // Goes through the services, so that demo orders follow the same rules as the real ones.
+    // Only uses items and customers created by this startup: existing data are never changed.
     @Override
     public void run(String... args) {
+        if (!stockSeeder.hasCreatedItems() || !customerSeeder.hasCreatedCustomers()) {
+            return;
+        }
         List<Customer> customers = customerRepository.findAll(Sort.by("id"));
         List<OrderLineInputDTO> lines = stockRepository.findAll(Sort.by("id")).stream()
                 .filter(stock -> stock.getQuantity() > 0)
                 .limit(2)
                 .map(stock -> new OrderLineInputDTO(stock.getItem().getId(), 1))
                 .toList();
-        if (orderRepository.count() > 0 || customers.isEmpty() || lines.isEmpty()) {
-            return;
-        }
 
         create(customers.getFirst(), "Emballage cadeau", lines);
         create(customers.getLast(), null, lines.subList(0, 1));
