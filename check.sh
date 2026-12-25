@@ -62,6 +62,11 @@ for check in ${failed[@]+"${failed[@]}"}; do
     echo
     echo "===== $check ====="
     tail -n 150 "$logs/$check.log"
+    if [ "${GITHUB_ACTIONS:-}" = true ]; then
+        # Shows the end of the log in the annotations of the run.
+        message="$(tail -n 30 "$logs/$check.log" | cut -c1-300 | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')"
+        echo "::error title=$check::$message"
+    fi
 done
 
 [ ${#failed[@]} -eq 0 ]
