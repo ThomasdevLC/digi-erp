@@ -96,14 +96,18 @@ test('stocks are searched, sorted and paginated', async ({ page }) => {
     await expect(rows).toHaveCount(10)
 
     await page.getByRole('button', { name: 'Page suivante' }).click()
-    await expect(rows).toHaveCount(2)
+    await expect(page.getByText('Page 2 sur 2')).toBeVisible()
+    await expect(rows.last()).toContainText('Torchon à carreaux')
 
+    // Other tests add empty stocks meanwhile: only the largest quantity is certain
     await page.getByRole('button', { name: 'Quantité' }).click()
-    await expect(rows.first()).toContainText('Livre de recettes')
+    await expect(page.getByText('Page 1 sur 2')).toBeVisible()
+    await page.getByRole('button', { name: 'Quantité' }).click()
+    await expect(rows.first()).toContainText('Porte-clés vache')
     await page.getByLabel('Rechercher un article').fill('FROMAGE')
     await expect(rows).toHaveCount(2)
-    await expect(rows.first()).toContainText('Couteau à fromage')
-    await expect(rows.first().getByRole('cell').nth(1)).toHaveText('80')
+    await expect(rows.first()).toContainText('Tasse à fromage')
+    await expect(rows.first().getByRole('cell').nth(1)).toHaveText('120')
 
     await page.getByLabel('Rechercher un article').fill('introuvable')
     await expect(page.getByText('Aucun article trouvé.')).toBeVisible()
