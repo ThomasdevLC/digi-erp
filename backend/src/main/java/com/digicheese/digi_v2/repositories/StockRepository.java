@@ -32,5 +32,11 @@ public interface StockRepository extends JpaRepository<Stock, Integer> {
     List<Stock> findAllByOrderByItemNameAscIdAsc();
 
     @EntityGraph(attributePaths = "item")
+    List<Stock> findByQuantityOrderByItemNameAscIdAsc(int quantity);
+
+    @EntityGraph(attributePaths = "item")
+    List<Stock> findByQuantityBetweenOrderByItemNameAscIdAsc(int min, int max);
+
+    @EntityGraph(attributePaths = "item")
     Page<Stock> findByItemNameContainingIgnoreCase(String name, Pageable pageable);
 }
