@@ -1,0 +1,36 @@
+package com.digicheese.digi_v2.dtos;
+
+import io.swagger.v3.oas.annotations.Parameter;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.data.domain.Sort;
+
+public record StockSearchDTO(
+        @Parameter(description = "Partie du nom de l'article", example = "tasse")
+        String name,
+
+        @Parameter(description = "Critère de tri, NAME par défaut")
+        StockSortField sort,
+
+        @Parameter(description = "Sens du tri, ASC par défaut")
+        Sort.Direction direction,
+
+        @Parameter(description = "Numéro de la page, commence à 0", example = "0")
+        @Min(value = 0, message = "Le numéro de page ne peut pas être négatif")
+        Integer page,
+
+        @Parameter(description = "Nombre de lignes par page, 20 par défaut", example = "20")
+        @Min(value = 1, message = "La taille de page doit être comprise entre 1 et 100")
+        @Max(value = 100, message = "La taille de page doit être comprise entre 1 et 100")
+        Integer size) {
+
+    private static final int DEFAULT_SIZE = 20;
+
+    public StockSearchDTO {
+        name = name == null ? "" : name.trim();
+        sort = sort == null ? StockSortField.NAME : sort;
+        direction = direction == null ? Sort.Direction.ASC : direction;
+        page = page == null ? 0 : page;
+        size = size == null ? DEFAULT_SIZE : size;
+    }
+}
