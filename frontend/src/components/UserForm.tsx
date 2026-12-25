@@ -7,6 +7,7 @@ import { createUserSchema, roleName, updateUserSchema } from '@/schemas/user.sch
 import type { User, UserFormInput } from '@/schemas/user.schema'
 import { ErrorAlert } from './ErrorAlert'
 import { Field } from './Field'
+import { FormDialog } from './FormDialog'
 
 interface UserFormProps {
     // User to update, a new one is created without it.
@@ -25,7 +26,7 @@ export function UserForm({ user, onClose }: UserFormProps) {
         register,
         handleSubmit,
         setFocus,
-        formState: { errors },
+        formState: { errors, isDirty },
     } = useForm<UserFormInput>({
         resolver: zodResolver(user ? updateUserSchema : createUserSchema),
         defaultValues: {
@@ -39,22 +40,32 @@ export function UserForm({ user, onClose }: UserFormProps) {
 
     useEffect(() => setFocus('firstname'), [setFocus])
 
-    const onSubmit = ({ password, ...input }: UserFormInput) => {
+    const save = ({ password, ...input }: UserFormInput, close: () => void) => {
         if (user) {
             const changes = password ? { ...input, password } : input
-            updateUser.mutate({ id: user.id, changes }, { onSuccess: onClose })
+            updateUser.mutate({ id: user.id, changes }, { onSuccess: close })
         } else {
-            createUser.mutate({ ...input, password }, { onSuccess: onClose })
+            createUser.mutate({ ...input, password }, { onSuccess: close })
         }
     }
 
     const messageOf = (field: keyof UserFormInput) => errors[field]?.message ?? fieldErrors[field]
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)} aria-labelledby="user-form-title" noValidate>
-            <h2 id="user-form-title">{user ? `Modifier ${user.email}` : 'Nouvel utilisateur'}</h2>
-            <Field label="Prénom" error={messageOf('firstname')} {...register('firstname')} />
-            <Field label="Nom" error={messageOf('lastname')} {...register('lastname')} />
+        <FormDialog
+            title={user ? `Modifier ${user.email}` : 'Créer un utilisateur'}
+            size="medium"
+            isDirty={isDirty}
+            isPending={isPending}
+            canSubmit={roles.isSuccess}
+            submitLabel="Valider"
+            onSubmit={(event, close) => void handleSubmit((form) => save(form, close))(event)}
+            onClose={onClose}
+        >
+            <div className="form-row">
+                <Field label="Prénom" error={messageOf('firstname')} {...register('firstname')} />
+                <Field label="Nom" error={messageOf('lastname')} {...register('lastname')} />
+            </div>
             <Field label="Email" type="email" error={messageOf('email')} {...register('email')} />
             <Field
                 label="Mot de passe"
@@ -64,7 +75,10 @@ export function UserForm({ user, onClose }: UserFormProps) {
                 error={messageOf('password')}
                 {...register('password')}
             />
-            <fieldset aria-describedby={messageOf('roles') ? 'roles-error' : undefined}>
+            <fieldset
+                className="choices"
+                aria-describedby={messageOf('roles') ? 'roles-error' : undefined}
+            >
                 <legend>Rôles</legend>
                 {roles.isPending && <p role="status">Chargement des rôles…</p>}
                 {roles.isError && (
@@ -83,12 +97,6 @@ export function UserForm({ user, onClose }: UserFormProps) {
                 )}
             </fieldset>
             {error && <ErrorAlert error={error} />}
-            <button type="submit" disabled={isPending || !roles.isSuccess}>
-                {isPending ? 'Enregistrement…' : 'Enregistrer'}
-            </button>
-            <button type="button" onClick={onClose}>
-                Annuler
-            </button>
-        </form>
+        </FormDialog>
     )
 }

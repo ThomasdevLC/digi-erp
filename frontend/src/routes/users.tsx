@@ -41,13 +41,10 @@ function UsersPage() {
             </div>
             {users.data && <UserCards users={users.data} />}
             {edited && (
-                <div className={`panel ${styles.form}`}>
-                    <UserForm
-                        key={edited === 'new' ? 'new' : edited.id}
-                        user={edited === 'new' ? undefined : edited}
-                        onClose={() => setEdited(null)}
-                    />
-                </div>
+                <UserForm
+                    user={edited === 'new' ? undefined : edited}
+                    onClose={() => setEdited(null)}
+                />
             )}
             {users.isPending && <p role="status">Chargement…</p>}
             {users.isError && (
