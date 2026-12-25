@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
@@ -19,10 +20,19 @@ for (const { role, account, links } of [
     {
         role: 'ADMIN',
         account: ADMIN,
-        links: ['Accueil', 'Utilisateurs', 'Clients', 'Commandes', 'Stocks', 'Paramètres métier'],
+        links: [
+            'Accueil',
+            'Utilisateurs',
+            'Clients',
+            'Commandes',
+            'Stocks',
+            'Inventaires',
+            'Indicateurs',
+            'Paramètres métier',
+        ],
     },
     { role: 'OP_COLIS', account: OP_COLIS, links: ['Accueil', 'Clients', 'Commandes', 'Stocks'] },
-    { role: 'OP_STOCK', account: OP_STOCK, links: ['Accueil', 'Stocks'] },
+    { role: 'OP_STOCK', account: OP_STOCK, links: ['Accueil', 'Stocks', 'Inventaires'] },
 ]) {
     test(`${role} logs in, keeps the session after a reload and logs out`, async ({ page }) => {
         await logIn(page, account)
@@ -259,4 +269,102 @@ test('an order too large for every packaging stays pending', async ({ page }) =>
 
     await expect(page.getByRole('alert')).toContainText('dépasse les 85 % de remplissage')
     await expect(page.getByText('En attente', { exact: true })).toBeVisible()
+})
+
+test('a stock is corrected, its movement is recorded and its report downloaded', async ({
+    page,
+}) => {
+    await logIn(page, OP_STOCK)
+    await menu(page).getByRole('link', { name: 'Stocks' }).click()
+    await page.getByLabel('Rechercher un article').fill('couteau')
+    await page.getByRole('link', { name: 'Couteau à fromage' }).click()
+
+    await page.getByLabel('Nouvelle quantité').fill('90')
+    await page.getByLabel('Motif').selectOption('Casse ou perte')
+    await page.getByRole('button', { name: 'Corriger le stock' }).click()
+    await expect(page.getByRole('alert')).toContainText('ne peut pas augmenter le stock')
+
+    await page.getByLabel('Nouvelle quantité').fill('77')
+    await page.getByLabel('Commentaire (facultatif)').fill('Lames abîmées')
+    await page.getByRole('button', { name: 'Corriger le stock' }).click()
+    await expect(page.getByText('Stock corrigé.')).toBeVisible()
+    await expect(page.getByRole('definition')).toHaveText('77')
+    await expect(page.getByText('Casse ou perte : 80 → 77. Lames abîmées')).toBeVisible()
+
+    await page.getByRole('link', { name: 'Retour aux stocks' }).click()
+    const downloading = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'État des stocks (PDF)' }).click()
+    const file = await downloading
+    expect(file.suggestedFilename()).toMatch(/^etat-des-stocks-\d{4}-\d{2}-\d{2}\.pdf$/)
+    expect(file.url()).toMatch(/^blob:/)
+    const content = await readFile(await file.path())
+    expect(content.subarray(0, 5).toString()).toBe('%PDF-')
+})
+
+test('an inventory changes the counted items only and keeps the typing after a conflict', async ({
+    page,
+    browser,
+}) => {
+    page.on('dialog', (dialog) => void dialog.accept())
+    await logIn(page, OP_STOCK)
+    await menu(page).getByRole('link', { name: 'Inventaires' }).click()
+    await expect(page.getByText('Inventaire partiel de démonstration')).toBeVisible()
+    await page.getByRole('link', { name: 'Saisir un inventaire' }).click()
+    await page.getByLabel('Commentaire (facultatif)').fill('Rayon du fond')
+    await page.getByRole('textbox', { name: 'Quantité comptée de Planche à découper' }).fill('30')
+    await page.getByRole('textbox', { name: 'Quantité comptée de Plateau en ardoise' }).fill('18')
+
+    // Somebody else corrects one of the stocks meanwhile
+    const other = await browser.newPage()
+    await logIn(other, ADMIN)
+    await menu(other).getByRole('link', { name: 'Stocks' }).click()
+    await other.getByLabel('Rechercher un article').fill('ardoise')
+    await other.getByRole('link', { name: 'Plateau en ardoise' }).click()
+    await other.getByLabel('Nouvelle quantité').fill('20')
+    await other.getByLabel('Motif').selectOption('Réception')
+    await other.getByRole('button', { name: 'Corriger le stock' }).click()
+    await expect(other.getByText('Stock corrigé.')).toBeVisible()
+    await other.close()
+
+    await page.getByRole('button', { name: 'Enregistrer l’inventaire' }).click()
+    await expect(page.getByRole('alert')).toContainText("rien n'a été enregistré")
+    await expect(page.getByText('Le stock est passé de 18 à 20 depuis la saisie')).toBeVisible()
+    await page.reload()
+    await expect(
+        page.getByRole('textbox', { name: 'Quantité comptée de Planche à découper' }),
+    ).toHaveValue('30')
+    await page.getByRole('textbox', { name: 'Quantité comptée de Plateau en ardoise' }).fill('19')
+    await page.getByRole('button', { name: 'Enregistrer l’inventaire' }).click()
+
+    await expect(page.getByRole('heading', { name: /^Inventaire \d+$/ })).toBeVisible()
+    await expect(page.getByText('Rayon du fond')).toBeVisible()
+    await expect(page.getByRole('row', { name: 'Planche à découper 34 30 -4' })).toBeVisible()
+    await expect(page.getByRole('row', { name: 'Plateau en ardoise 20 19 -1' })).toBeVisible()
+    await expect(page.getByRole('row')).toHaveCount(3)
+
+    await menu(page).getByRole('link', { name: 'Stocks' }).click()
+    await page.getByLabel('Rechercher un article').fill('planche')
+    await expect(page.getByRole('row').nth(1).getByRole('cell').nth(1)).toHaveText('30')
+})
+
+test('the administrator reads the indicators of a period', async ({ page }) => {
+    await logIn(page, ADMIN)
+    await menu(page).getByRole('link', { name: 'Indicateurs' }).click()
+    const activity = page.getByRole('region', { name: 'Activité' })
+    // The demo data hold an order shipped today
+    await expect(activity.getByRole('table', { name: 'Articles les plus expédiés' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'État actuel' })).toContainText(
+        'Livre de recettes',
+    )
+
+    await activity.getByLabel('Du').fill('2020-01-31')
+    await activity.getByLabel('Au (inclus)').fill('2020-01-01')
+    await activity.getByRole('button', { name: 'Afficher' }).click()
+    await expect(activity).toContainText('ne peut pas être avant la date de début')
+
+    await activity.getByLabel('Du').fill('2020-01-01')
+    await activity.getByLabel('Au (inclus)').fill('2020-01-31')
+    await activity.getByRole('button', { name: 'Afficher' }).click()
+    await expect(activity.getByText('Aucune expédition')).toBeVisible()
+    await expect(activity.getByRole('table')).toHaveCount(0)
 })
