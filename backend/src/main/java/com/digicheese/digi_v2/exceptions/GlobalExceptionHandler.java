@@ -128,6 +128,12 @@ public class GlobalExceptionHandler {
                         exception.getFieldErrors()));
     }
 
+    @ExceptionHandler(EmailException.class)
+    public ResponseEntity<ErrorResponseDTO> handleEmail(EmailException exception, HttpServletRequest request) {
+        logger.warn("Email non envoyé sur {} : {}", request.getRequestURI(), exception.getMessage());
+        return build(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage(), request);
+    }
+
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ErrorResponseDTO> handleBusinessRule(
             BusinessRuleException exception, HttpServletRequest request) {

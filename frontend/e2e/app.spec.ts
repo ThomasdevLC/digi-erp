@@ -1,20 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
-
-// Demo accounts of the dev profile
-const ADMIN = { email: 'john@test.com', password: 'T@1234' }
-const OP_COLIS = { email: 'anna@test.com', password: 'T2@abcd' }
-const OP_STOCK = { email: 'mike@test.com', password: 'T3@xyz' }
-
-async function logIn(page: Page, { email, password }: typeof ADMIN) {
-    await page.goto('/')
-    await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Mot de passe').fill(password)
-    await page.getByLabel('Mot de passe').press('Enter')
-}
-
-const menu = (page: Page) => page.getByRole('navigation', { name: 'Menu principal' })
+import { ADMIN, findEmail, logIn, menu, OP_COLIS, OP_STOCK } from './support'
 
 for (const { role, account, links } of [
     {
@@ -27,12 +13,22 @@ for (const { role, account, links } of [
             'Commandes',
             'Stocks',
             'Inventaires',
+            'Réapprovisionnement',
+            'Statistiques',
             'Indicateurs',
             'Paramètres métier',
         ],
     },
-    { role: 'OP_COLIS', account: OP_COLIS, links: ['Accueil', 'Clients', 'Commandes', 'Stocks'] },
-    { role: 'OP_STOCK', account: OP_STOCK, links: ['Accueil', 'Stocks', 'Inventaires'] },
+    {
+        role: 'OP_COLIS',
+        account: OP_COLIS,
+        links: ['Accueil', 'Clients', 'Commandes', 'Stocks', 'Statistiques'],
+    },
+    {
+        role: 'OP_STOCK',
+        account: OP_STOCK,
+        links: ['Accueil', 'Stocks', 'Inventaires', 'Réapprovisionnement'],
+    },
 ]) {
     test(`${role} logs in, keeps the session after a reload and logs out`, async ({ page }) => {
         await logIn(page, account)
@@ -367,4 +363,28 @@ test('the administrator reads the indicators of a period', async ({ page }) => {
     await activity.getByRole('button', { name: 'Afficher' }).click()
     await expect(activity.getByText('Aucune expédition')).toBeVisible()
     await expect(activity.getByRole('table')).toHaveCount(0)
+})
+
+test('the replenishment message is previewed, downloaded and sent to the test mailbox', async ({
+    page,
+    request,
+}) => {
+    const recipient = `achats-${Date.now()}@example.com`
+    await logIn(page, OP_STOCK)
+    await menu(page).getByRole('link', { name: 'Réapprovisionnement' }).click()
+    const preview = page.getByRole('figure', { name: 'Aperçu du message' })
+    await expect(preview).toContainText('- Livre de recettes')
+    await expect(preview).toContainText('- Set à raclette : 9 en stock')
+
+    const downloading = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Télécharger le message (texte)' }).click()
+    expect(await readFile(await (await downloading).path(), 'utf8')).toContain('Livre de recettes')
+
+    await page.getByLabel('Adresse email du destinataire').fill('achats')
+    await page.getByRole('button', { name: 'Envoyer' }).click()
+    await expect(page.getByText("L'email est mal formé")).toBeVisible()
+    await page.getByLabel('Adresse email du destinataire').fill(recipient)
+    await page.getByRole('button', { name: 'Envoyer' }).click()
+    await expect(page.getByText('Email envoyé.')).toBeVisible()
+    expect((await findEmail(request, recipient)).Text).toContain('- Livre de recettes')
 })

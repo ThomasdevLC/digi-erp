@@ -26,7 +26,8 @@ const lastPeriod = (requests: Request[]) => {
 
 it('shows the current month by default, apart from the current state', async () => {
     const requests = mockApi({ ...replies, 'GET /indicateurs/activite': { body: activity } })
-    renderApp('/indicateurs')
+    // An unreadable date in the address is ignored
+    renderApp('/indicateurs?start=2026')
 
     const section = within(await screen.findByRole('region', { name: 'Activité' }))
     expect(await section.findByText('1 j 2 h')).toBeVisible()

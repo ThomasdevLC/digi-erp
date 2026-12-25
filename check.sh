@@ -37,6 +37,13 @@ check_e2e() (
     export E2E_PORT="${E2E_PORT:-15173}"
     E2E_JWT_SECRET_KEY="$(head -c 48 /dev/urandom | base64 | tr -d '\n')"
     export E2E_JWT_SECRET_KEY
+    export E2E_ADMIN_EMAIL=admin@example.com
+    E2E_ADMIN_PASSWORD="Aa1!$(head -c 18 /dev/urandom | base64 | tr -d '\n')"
+    export E2E_ADMIN_PASSWORD
+    export E2E_PRODUCTION_PORT="${E2E_PRODUCTION_PORT:-15180}" E2E_MAILBOX_PORT="${E2E_MAILBOX_PORT:-15125}"
+    export E2E_BASE_URL="http://localhost:$E2E_PORT"
+    export E2E_PRODUCTION_URL="http://localhost:$E2E_PRODUCTION_PORT"
+    export E2E_MAILBOX_URL="http://localhost:$E2E_MAILBOX_PORT"
     stack=(docker compose --env-file /dev/null -p digicheese-e2e -f "$root/docker-compose.e2e.yml")
 
     trap '"${stack[@]}" down --volumes --remove-orphans --rmi local' EXIT
@@ -46,8 +53,8 @@ check_e2e() (
     fi
     wait_for_frontend_install || exit 1
     cd "$root/frontend" || exit 1
-    if ! E2E_BASE_URL="http://localhost:$E2E_PORT" npm run test:e2e; then
-        "${stack[@]}" logs --tail 40 backend
+    if ! npm run test:e2e; then
+        "${stack[@]}" logs --tail 40 backend production
         exit 1
     fi
 )

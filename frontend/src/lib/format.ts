@@ -33,6 +33,14 @@ export function formatDuration(seconds: number): string {
 export const toParisDay = (date: Date) =>
     new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(date)
 
+// "2026-01" gives "janvier 2026"
+export const formatMonth = (month: string) =>
+    new Date(`${month}-01T00:00:00Z`).toLocaleDateString('fr-FR', {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+    })
+
 export const formatGap = (gap: number) => (gap > 0 ? `+${formatNumber(gap)}` : formatNumber(gap))
 
 // Amounts go from text to cents without any decimal calculation

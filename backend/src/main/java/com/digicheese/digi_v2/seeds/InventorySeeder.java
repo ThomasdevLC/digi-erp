@@ -2,7 +2,6 @@ package com.digicheese.digi_v2.seeds;
 
 import com.digicheese.digi_v2.dtos.InventoryInputDTO;
 import com.digicheese.digi_v2.dtos.InventoryLineInputDTO;
-import com.digicheese.digi_v2.repositories.InventoryRepository;
 import com.digicheese.digi_v2.repositories.StockRepository;
 import com.digicheese.digi_v2.services.IInventoryService;
 import java.util.List;
@@ -20,32 +19,32 @@ public class InventorySeeder implements CommandLineRunner {
     private static final Map<String, Integer> GAPS =
             Map.of("Cloche en verre", 0, "Magnet comté", 1, "Torchon à carreaux", -2);
 
-    private final InventoryRepository inventoryRepository;
+    private final StockSeeder stockSeeder;
     private final StockRepository stockRepository;
     private final IInventoryService inventoryService;
 
     public InventorySeeder(
-            InventoryRepository inventoryRepository,
-            StockRepository stockRepository,
-            IInventoryService inventoryService) {
-        this.inventoryRepository = inventoryRepository;
+            StockSeeder stockSeeder, StockRepository stockRepository, IInventoryService inventoryService) {
+        this.stockSeeder = stockSeeder;
         this.stockRepository = stockRepository;
         this.inventoryService = inventoryService;
     }
 
-    // Goes through the service, so that stocks and movements stay consistent with the inventory
+    // Goes through the service, so that stocks and movements stay consistent with the inventory.
+    // Only counts items created by this startup: existing stocks are never changed.
     @Override
     public void run(String... args) {
+        if (!stockSeeder.hasCreatedItems()) {
+            return;
+        }
         List<InventoryLineInputDTO> lines = stockRepository.findAllByOrderByItemNameAscIdAsc().stream()
                 .filter(stock -> GAPS.containsKey(stock.getItem().getName()))
                 .map(stock -> {
                     int quantity = stock.getQuantity();
                     int gap = GAPS.get(stock.getItem().getName());
-                    return new InventoryLineInputDTO(stock.getItem().getId(), quantity, Math.max(0, quantity + gap));
+                    return new InventoryLineInputDTO(stock.getItem().getId(), quantity, quantity + gap);
                 })
                 .toList();
-        if (inventoryRepository.count() == 0 && !lines.isEmpty()) {
-            inventoryService.create(new InventoryInputDTO("Inventaire partiel de démonstration", lines));
-        }
+        inventoryService.create(new InventoryInputDTO("Inventaire partiel de démonstration", lines));
     }
 }

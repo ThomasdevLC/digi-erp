@@ -16,6 +16,8 @@ import { Route as ordersRoute } from './routes/orders'
 import { Route as inventoriesRoute } from './routes/inventories'
 import { Route as inventoryRoute } from './routes/inventory'
 import { Route as newInventoryRoute } from './routes/new-inventory'
+import { Route as parcelStatisticsRoute } from './routes/parcel-statistics'
+import { Route as replenishmentRoute } from './routes/replenishment'
 import { Route as statisticsRoute } from './routes/statistics'
 import { Route as stockRoute } from './routes/stock'
 import { Route as stocksRoute } from './routes/stocks'
@@ -34,6 +36,8 @@ const routeTree = rootRoute.addChildren([
         inventoriesRoute,
         inventoryRoute,
         newInventoryRoute,
+        parcelStatisticsRoute,
+        replenishmentRoute,
         statisticsRoute,
         stockRoute,
         stocksRoute,

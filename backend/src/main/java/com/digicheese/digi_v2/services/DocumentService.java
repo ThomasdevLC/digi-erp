@@ -7,12 +7,7 @@ import com.digicheese.digi_v2.exceptions.BusinessRuleException;
 import com.digicheese.digi_v2.models.Item;
 import com.digicheese.digi_v2.models.Stock;
 import com.digicheese.digi_v2.repositories.StockRepository;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,8 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class DocumentService implements IDocumentService {
 
-    private static final ZoneId ZONE = ZoneId.of("Europe/Paris");
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm");
     private static final String CSV_TYPE = "text/csv;charset=UTF-8";
 
     private final StockRepository stockRepository;
@@ -35,7 +28,7 @@ public class DocumentService implements IDocumentService {
     @Override
     public DocumentDTO createStockReport() {
         List<Stock> stocks = findStocks();
-        PdfReport report = new PdfReport("État des stocks", editionDate())
+        PdfReport report = new PdfReport("État des stocks")
                 .addText(stocks.size() + " article(s)")
                 .addColumn("Article", 5)
                 .addNumberColumn("Quantité", 2)
@@ -51,7 +44,7 @@ public class DocumentService implements IDocumentService {
                     formatEuros(item.getValueCents()),
                     String.valueOf(item.getWeightGrams()));
         }
-        return toPdf("etat-des-stocks", report);
+        return report.toDocument("etat-des-stocks");
     }
 
     @Override
@@ -80,27 +73,27 @@ public class DocumentService implements IDocumentService {
                     String.valueOf(item.getHeightMm()),
                     String.valueOf(item.getVolumeMm3()));
         }
-        return new DocumentDTO("etat-des-stocks-" + today() + ".csv", CSV_TYPE, report.toBytes());
+        return new DocumentDTO("etat-des-stocks-" + ParisTime.today() + ".csv", CSV_TYPE, report.toBytes());
     }
 
     // Never shows the expected quantities, which would influence the counting
     @Override
     public DocumentDTO createCountingSheet() {
-        PdfReport report = new PdfReport("Feuille de comptage", editionDate())
+        PdfReport report = new PdfReport("Feuille de comptage")
                 .addText("Compté par : ........................................    Le : ....................")
                 .addColumn("Article", 5)
                 .addColumn("Quantité comptée", 2)
                 .addColumn("Observations", 3);
         findStocks().forEach(stock -> report.addRow(stock.getItem().getName(), "", ""));
-        return toPdf("feuille-de-comptage", report);
+        return report.toDocument("feuille-de-comptage");
     }
 
     @Override
     public DocumentDTO createInventoryReport(Integer inventoryId) {
         InventoryDTO inventory = inventoryService.getById(inventoryId);
         long gaps = inventory.lines().stream().filter(line -> line.gap() != 0).count();
-        PdfReport report = new PdfReport("Rapport de l'inventaire " + inventoryId, editionDate())
-                .addText("Réalisé le " + DATE_TIME.format(inventory.createdAt().atZone(ZONE)) + " par "
+        PdfReport report = new PdfReport("Rapport de l'inventaire " + inventoryId)
+                .addText("Réalisé le " + ParisTime.formatDayAndTime(inventory.createdAt()) + " par "
                         + inventory.author());
         if (inventory.comment() != null) {
             report.addText("Commentaire : " + inventory.comment());
@@ -117,7 +110,7 @@ public class DocumentService implements IDocumentService {
                     String.valueOf(line.countedQuantity()),
                     line.gap() > 0 ? "+" + line.gap() : String.valueOf(line.gap()));
         }
-        return toPdf("inventaire-" + inventoryId, report);
+        return report.toDocument("inventaire-" + inventoryId);
     }
 
     private List<Stock> findStocks() {
@@ -126,18 +119,6 @@ public class DocumentService implements IDocumentService {
             throw new BusinessRuleException("Aucun article n'est enregistré, le document ne peut pas être créé");
         }
         return stocks;
-    }
-
-    private static DocumentDTO toPdf(String name, PdfReport report) {
-        return new DocumentDTO(name + "-" + today() + ".pdf", MediaType.APPLICATION_PDF_VALUE, report.toBytes());
-    }
-
-    private static LocalDate today() {
-        return LocalDate.now(ZONE);
-    }
-
-    private static String editionDate() {
-        return DATE_TIME.format(LocalDateTime.now(ZONE));
     }
 
     private static String formatEuros(int cents) {

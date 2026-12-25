@@ -11,6 +11,8 @@ export const PAGES = [
     { to: '/commandes', label: 'Commandes', roles: ['ADMIN', 'OP_COLIS'] },
     { to: '/stocks', label: 'Stocks', roles: ALL_ROLES },
     { to: '/inventaires', label: 'Inventaires', roles: ['ADMIN', 'OP_STOCK'] },
+    { to: '/reapprovisionnement', label: 'Réapprovisionnement', roles: ['ADMIN', 'OP_STOCK'] },
+    { to: '/statistiques', label: 'Statistiques', roles: ['ADMIN', 'OP_COLIS'] },
     { to: '/indicateurs', label: 'Indicateurs', roles: ['ADMIN'] },
     { to: '/parametres-metier', label: 'Paramètres métier', roles: ['ADMIN'] },
 ] as const satisfies readonly { to: string; label: string; roles: readonly string[] | null }[]

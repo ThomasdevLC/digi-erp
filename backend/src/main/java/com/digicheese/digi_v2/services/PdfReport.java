@@ -1,8 +1,10 @@
 package com.digicheese.digi_v2.services;
 
+import com.digicheese.digi_v2.dtos.DocumentDTO;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.librepdf.openpdf.fonts.Liberation;
@@ -17,8 +19,9 @@ import org.openpdf.text.pdf.PdfPCell;
 import org.openpdf.text.pdf.PdfPTable;
 import org.openpdf.text.pdf.PdfPageEventHelper;
 import org.openpdf.text.pdf.PdfWriter;
+import org.springframework.http.MediaType;
 
-// A4 document made of a title, some lines of text and a table, whose header is repeated on each page
+// A4 document made of a title, some lines of text and an optional table, whose header is repeated on each page
 class PdfReport {
 
     private static final float MARGIN = 40;
@@ -32,6 +35,10 @@ class PdfReport {
     private final List<String> texts = new ArrayList<>();
     private final List<Column> columns = new ArrayList<>();
     private final List<String[]> rows = new ArrayList<>();
+
+    PdfReport(String title) {
+        this(title, ParisTime.formatDayAndTime(Instant.now()));
+    }
 
     PdfReport(String title, String editionDate) {
         this.title = title;
@@ -58,6 +65,10 @@ class PdfReport {
         return this;
     }
 
+    DocumentDTO toDocument(String name) {
+        return new DocumentDTO(name + "-" + ParisTime.today() + ".pdf", MediaType.APPLICATION_PDF_VALUE, toBytes());
+    }
+
     byte[] toBytes() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         try {
@@ -74,9 +85,12 @@ class PdfReport {
             document.open();
             document.add(new Paragraph(title, titleFont));
             for (String text : texts) {
-                document.add(new Paragraph(text, textFont));
+                // An empty paragraph would take no room
+                document.add(new Paragraph(text.isEmpty() ? " " : text, textFont));
             }
-            document.add(createTable(headerFont, textFont));
+            if (!columns.isEmpty()) {
+                document.add(createTable(headerFont, textFont));
+            }
             document.close();
         } catch (IOException exception) {
             throw new UncheckedIOException("Police de caractères illisible", exception);

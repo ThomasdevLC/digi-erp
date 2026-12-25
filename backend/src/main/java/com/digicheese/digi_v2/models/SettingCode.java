@@ -1,7 +1,8 @@
 package com.digicheese.digi_v2.models;
 
 public enum SettingCode {
-    PACKAGING_FILL_RATE("Taux de remplissage des emballages (%)", 1, 100);
+    PACKAGING_FILL_RATE("Taux de remplissage des emballages (%)", 1, 100),
+    STOCK_ALERT_THRESHOLD("Seuil d'alerte des stocks (quantité minimale)", 0, 1_000_000);
 
     private final String label;
     private final int min;

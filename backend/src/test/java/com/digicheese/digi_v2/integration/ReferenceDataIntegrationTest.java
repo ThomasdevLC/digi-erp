@@ -144,9 +144,13 @@ class ReferenceDataIntegrationTest {
     @Test
     void changesTheFillRateCreatedByTheMigration() throws Exception {
         mockMvc.perform(get("/parametres"))
-                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].code").value("PACKAGING_FILL_RATE"))
-                .andExpect(jsonPath("$[0].value").value(85));
+                .andExpect(jsonPath("$[0].value").value(85))
+                .andExpect(jsonPath("$[1].code").value("STOCK_ALERT_THRESHOLD"))
+                .andExpect(jsonPath("$[1].value").value(10));
+        send(HttpMethod.PUT, "/parametres/STOCK_ALERT_THRESHOLD", "{\"value\": -1}")
+                .andExpect(status().isUnprocessableContent());
 
         send(HttpMethod.PUT, "/parametres/PACKAGING_FILL_RATE", "{\"value\": 101}")
                 .andExpect(status().isUnprocessableContent());

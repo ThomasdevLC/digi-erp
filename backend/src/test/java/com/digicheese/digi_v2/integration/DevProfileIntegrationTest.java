@@ -10,14 +10,25 @@ import com.digicheese.digi_v2.exceptions.BusinessRuleException;
 import com.digicheese.digi_v2.models.Customer;
 import com.digicheese.digi_v2.models.User;
 import com.digicheese.digi_v2.repositories.CustomerRepository;
+import com.digicheese.digi_v2.repositories.ItemRepository;
 import com.digicheese.digi_v2.repositories.StockRepository;
+import com.digicheese.digi_v2.repositories.TownRepository;
 import com.digicheese.digi_v2.repositories.UserRepository;
+import com.digicheese.digi_v2.seeds.CustomerSeeder;
+import com.digicheese.digi_v2.seeds.InventorySeeder;
+import com.digicheese.digi_v2.seeds.OrderSeeder;
+import com.digicheese.digi_v2.seeds.StockSeeder;
+import com.digicheese.digi_v2.services.ICustomerService;
+import com.digicheese.digi_v2.services.IInventoryService;
 import com.digicheese.digi_v2.services.IOrderPackagingService;
+import com.digicheese.digi_v2.services.IOrderService;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 @IntegrationTest
 @ActiveProfiles({"test", "dev"})
@@ -34,6 +45,21 @@ class DevProfileIntegrationTest {
 
     @Autowired
     private IOrderPackagingService orderPackagingService;
+
+    @Autowired
+    private ItemRepository itemRepository;
+
+    @Autowired
+    private TownRepository townRepository;
+
+    @Autowired
+    private ICustomerService customerService;
+
+    @Autowired
+    private IOrderService orderService;
+
+    @Autowired
+    private IInventoryService inventoryService;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -66,6 +92,39 @@ class DevProfileIntegrationTest {
         assertThat(jdbcTemplate.queryForList(
                         "SELECT name FROM stocks JOIN items ON items.id = item_id WHERE quantity = 0", String.class))
                 .containsExactly("Livre de recettes");
+    }
+
+    // Second startup, on a database whose orders and inventories are gone but whose stocks are used
+    @Test
+    @Transactional
+    void neverChangesTheStocksOfAnExistingDatabase() {
+        jdbcTemplate.update("DELETE FROM inventory_lines");
+        jdbcTemplate.update("DELETE FROM inventories");
+        jdbcTemplate.update("DELETE FROM order_lines");
+        jdbcTemplate.update("DELETE FROM orders");
+        List<Integer> quantities = jdbcTemplate.queryForList("SELECT quantity FROM stocks ORDER BY id", Integer.class);
+
+        StockSeeder stockSeeder = new StockSeeder(itemRepository, stockRepository);
+        CustomerSeeder customerSeeder = new CustomerSeeder(customerRepository, townRepository);
+        stockSeeder.run();
+        customerSeeder.run();
+        new OrderSeeder(
+                        stockSeeder,
+                        customerSeeder,
+                        customerRepository,
+                        stockRepository,
+                        customerService,
+                        orderService,
+                        orderPackagingService)
+                .run();
+        new InventorySeeder(stockSeeder, stockRepository, inventoryService).run();
+
+        assertThat(jdbcTemplate.queryForList("SELECT quantity FROM stocks ORDER BY id", Integer.class))
+                .isEqualTo(quantities);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT (SELECT count(*) FROM orders) + (SELECT count(*) FROM inventories)", Integer.class))
+                .isZero();
+        assertThat(customerRepository.count()).isEqualTo(4);
     }
 
     @Test

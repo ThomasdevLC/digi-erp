@@ -1,5 +1,6 @@
 package com.digicheese.digi_v2.integration;
 
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -103,6 +104,39 @@ class StatisticsIntegrationTest {
                 .andExpect(jsonPath("$.topItems.length()").value(10))
                 .andExpect(jsonPath("$.topItems[0].itemName").value("Article 11"))
                 .andExpect(jsonPath("$.topItems[9].itemName").value("Article 2"));
+    }
+
+    @Test
+    void countsOrdersAndParcelsByMonthWithoutSkippingEmptyMonths() throws Exception {
+        int first = createOrder("2025-12-31T22:59:59Z", "2025-12-31T23:00:00Z", 790);
+        createOrder("2026-01-10T10:00:00Z", "2026-03-31T21:59:59Z", 990);
+        createOrder("2026-02-27T10:00:00Z", "2026-03-31T22:00:00Z", 5000);
+        createOrder("2026-03-02T10:00:00Z", null, null);
+        // Two parcels in the same packaging, renamed since
+        jdbcTemplate.update("UPDATE packagings SET name = 'Carton'"
+                + " WHERE id = (SELECT packaging_id FROM orders WHERE id = " + first + ")");
+        jdbcTemplate.update("UPDATE orders SET total_weight_grams = 700,"
+                + " packaging_id = (SELECT packaging_id FROM orders WHERE id = " + first + ")"
+                + " WHERE shipping_cents = 990");
+
+        mockMvc.perform(get("/statistiques/colis?start=2025-11-15&end=2026-03-31"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.months[*].month")
+                        .value(contains("2025-11", "2025-12", "2026-01", "2026-02", "2026-03")))
+                .andExpect(jsonPath("$.months[*].createdOrders").value(contains(0, 1, 1, 1, 1)))
+                .andExpect(jsonPath("$.months[*].shippedOrders").value(contains(0, 0, 1, 0, 1)))
+                .andExpect(jsonPath("$.packagings.length()").value(1))
+                .andExpect(jsonPath("$.packagings[0].packagingName").value("Carton"))
+                .andExpect(jsonPath("$.packagings[0].parcels").value(2))
+                .andExpect(jsonPath("$.totalWeightGrams").value(701))
+                .andExpect(jsonPath("$.shippingCents").value(1780));
+        mockMvc.perform(get("/statistiques/colis?start=2024-02-01&end=2024-02-29"))
+                .andExpect(jsonPath("$.months.length()").value(1))
+                .andExpect(jsonPath("$.packagings.length()").value(0))
+                .andExpect(jsonPath("$.totalWeightGrams").value(0));
+        mockMvc.perform(get("/statistiques/colis?start=2026-02-01&end=2026-01-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.end").isNotEmpty());
     }
 
     // Midnight in Paris: 23:00 UTC in winter, 22:00 UTC in summer
