@@ -91,9 +91,13 @@ public interface UserControllerSwaggerDoc {
             responseCode = "403",
             description = "Accès refusé",
             content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    @ApiResponse(
+            responseCode = "422",
+            description = "Rôle inconnu",
+            content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     UserDTO createUser(UserCreateDTO dto);
 
-    @Operation(summary = "Modifie un utilisateur")
+    @Operation(summary = "Modifie un utilisateur, ses rôles et son activation")
     @ApiResponse(
             responseCode = "200",
             description = "Utilisateur modifié",
@@ -108,7 +112,7 @@ public interface UserControllerSwaggerDoc {
             content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "Email déjà utilisé",
+            description = "Email déjà utilisé ou dernier administrateur actif",
             content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ApiResponse(
             responseCode = "401",
@@ -117,6 +121,10 @@ public interface UserControllerSwaggerDoc {
     @ApiResponse(
             responseCode = "403",
             description = "Accès refusé",
+            content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    @ApiResponse(
+            responseCode = "422",
+            description = "Rôle inconnu",
             content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     UserDTO updateUser(
             @Parameter(description = "Identifiant de l'utilisateur", example = "1") Integer id, UserUpdateDTO dto);
@@ -134,6 +142,10 @@ public interface UserControllerSwaggerDoc {
     @ApiResponse(
             responseCode = "403",
             description = "Accès refusé",
+            content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "Dernier administrateur actif",
             content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     ResponseEntity<Void> deleteUser(@Parameter(description = "Identifiant de l'utilisateur", example = "1") Integer id);
 }

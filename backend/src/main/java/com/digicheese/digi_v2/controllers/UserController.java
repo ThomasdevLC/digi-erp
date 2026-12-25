@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * REST controller for user accounts, available on /utilisateurs.
- * Every authenticated role can read, only administrators can write.
+ * Restricted to administrators, including reading.
  */
 @RestController
 @RequestMapping("/utilisateurs")
@@ -41,7 +41,7 @@ public class UserController implements UserControllerSwaggerDoc {
      */
     @Override
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'OP_COLIS', 'OP_STOCK')")
+    @PreAuthorize("hasRole('ADMIN')")
     public List<UserDTO> getUsers() {
         return userService.getAllUsers();
     }
@@ -54,7 +54,7 @@ public class UserController implements UserControllerSwaggerDoc {
      */
     @Override
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OP_COLIS', 'OP_STOCK')")
+    @PreAuthorize("hasRole('ADMIN')")
     public UserDTO getById(@PathVariable Integer id) {
         return userService.getById(id);
     }
@@ -67,7 +67,7 @@ public class UserController implements UserControllerSwaggerDoc {
      */
     @Override
     @GetMapping("/par-email")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OP_COLIS', 'OP_STOCK')")
+    @PreAuthorize("hasRole('ADMIN')")
     public UserDTO getByEmail(@RequestParam String email) {
         return userService.getByEmail(email);
     }
@@ -87,7 +87,7 @@ public class UserController implements UserControllerSwaggerDoc {
     }
 
     /**
-     * Updates the provided fields of a user.
+     * Updates the provided fields of a user, including its roles and its activation.
      *
      * @param id identifier of the user
      * @param dto fields to update

@@ -3,6 +3,7 @@ package com.digicheese.digi_v2.dtos;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.Set;
 
 public class UserUpdateDTO {
 
@@ -19,7 +20,15 @@ public class UserUpdateDTO {
     @Pattern(
             regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).+$",
             message = "Le mot de passe doit contenir une minuscule, une majuscule, un chiffre et un caractère spécial")
+    @MaxUtf8Bytes(
+            value = 72,
+            message = "Le mot de passe ne peut pas dépasser 72 octets (un caractère accentué en compte 2 ou plus)")
     private String password;
+
+    @Size(min = 1, message = "Au moins un rôle est obligatoire")
+    private Set<String> roles;
+
+    private Boolean active;
 
     public String getFirstname() {
         return firstname;
@@ -35,5 +44,13 @@ public class UserUpdateDTO {
 
     public String getPassword() {
         return password;
+    }
+
+    public Set<String> getRoles() {
+        return roles;
+    }
+
+    public Boolean getActive() {
+        return active;
     }
 }

@@ -128,7 +128,7 @@ public interface RoleControllerSwaggerDoc {
             content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "Rôle système",
+            description = "Rôle système ou seul rôle d'un utilisateur",
             content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ApiResponse(
             responseCode = "401",

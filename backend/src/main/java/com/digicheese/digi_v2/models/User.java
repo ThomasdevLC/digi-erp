@@ -12,12 +12,15 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
+import org.hibernate.annotations.DynamicUpdate;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 public class User implements UserDetails {
 
@@ -34,6 +37,9 @@ public class User implements UserDetails {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "user_roles",
@@ -48,7 +54,7 @@ public class User implements UserDetails {
         this.lastname = lastname;
         this.firstname = firstname;
         this.password = password;
-        this.email = email;
+        this.email = normalizeEmail(email);
     }
 
     @Override
@@ -56,6 +62,23 @@ public class User implements UserDetails {
         return roles.stream()
                 .map(role -> new SimpleGrantedAuthority("ROLE_" + role.getRoleLabel()))
                 .toList();
+    }
+
+    public static String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return active;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public boolean hasRole(SystemRole systemRole) {
+        return roles.stream().anyMatch(role -> role.getRoleLabel().equals(systemRole.name()));
     }
 
     public Integer getId() {
@@ -104,7 +127,11 @@ public class User implements UserDetails {
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = normalizeEmail(email);
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 
     public void setRoles(Set<Role> roles) {

@@ -3,12 +3,20 @@ package com.digicheese.digi_v2.services;
 import com.digicheese.digi_v2.dtos.UserCreateDTO;
 import com.digicheese.digi_v2.dtos.UserDTO;
 import com.digicheese.digi_v2.dtos.UserUpdateDTO;
+import com.digicheese.digi_v2.exceptions.BusinessConflictException;
+import com.digicheese.digi_v2.exceptions.BusinessRuleException;
 import com.digicheese.digi_v2.exceptions.DuplicateResourceException;
 import com.digicheese.digi_v2.exceptions.ResourceNotFoundException;
 import com.digicheese.digi_v2.mappers.UserMapper;
+import com.digicheese.digi_v2.models.Role;
+import com.digicheese.digi_v2.models.SystemRole;
 import com.digicheese.digi_v2.models.User;
+import com.digicheese.digi_v2.repositories.RoleRepository;
 import com.digicheese.digi_v2.repositories.UserRepository;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,10 +26,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService implements IUserService {
 
     private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -35,6 +45,7 @@ public class UserService implements IUserService {
         }
 
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
+        user.setRoles(findRoles(dto.getRoles()));
 
         User saved = userRepository.save(user);
         return UserMapper.toDTO(saved);
@@ -52,7 +63,7 @@ public class UserService implements IUserService {
     @Override
     public UserDTO getByEmail(String email) {
         User user = userRepository
-                .findByEmail(email)
+                .findByEmail(User.normalizeEmail(email))
                 .orElseThrow(() -> new ResourceNotFoundException("Aucun utilisateur avec l'email " + email));
 
         return UserMapper.toDTO(user);
@@ -70,6 +81,14 @@ public class UserService implements IUserService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Aucun utilisateur avec l'identifiant " + id));
 
+        Set<Role> newRoles = dto.getRoles() == null ? user.getRoles() : findRoles(dto.getRoles());
+        boolean newActive = dto.getActive() == null ? user.isActive() : dto.getActive();
+        if (!newActive || newRoles.stream().noneMatch(UserService::isAdminRole)) {
+            checkAnotherActiveAdminRemains(user);
+        }
+        user.setRoles(newRoles);
+        user.setActive(newActive);
+
         if (dto.getFirstname() != null && !dto.getFirstname().trim().isEmpty()) {
             user.setFirstname(dto.getFirstname().trim());
         }
@@ -79,7 +98,7 @@ public class UserService implements IUserService {
         }
 
         if (dto.getEmail() != null && !dto.getEmail().trim().isEmpty()) {
-            String normalizedEmail = dto.getEmail().trim();
+            String normalizedEmail = User.normalizeEmail(dto.getEmail());
 
             userRepository.findByEmail(normalizedEmail).ifPresent(existingUser -> {
                 if (!existingUser.getId().equals(user.getId())) {
@@ -105,6 +124,37 @@ public class UserService implements IUserService {
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Aucun utilisateur avec l'identifiant " + id));
 
+        checkAnotherActiveAdminRemains(user);
         userRepository.delete(user);
+    }
+
+    private Set<Role> findRoles(Set<String> roleLabels) {
+        Set<Role> roles = new HashSet<>(roleRepository.findByRoleLabelIn(roleLabels));
+
+        if (roles.size() != roleLabels.size()) {
+            Set<String> unknownLabels = new TreeSet<>(roleLabels);
+            roles.forEach(role -> unknownLabels.remove(role.getRoleLabel()));
+            throw new BusinessRuleException("Rôle inconnu : " + String.join(", ", unknownLabels));
+        }
+
+        return roles;
+    }
+
+    private void checkAnotherActiveAdminRemains(User user) {
+        if (!user.isActive() || !user.hasRole(SystemRole.ADMIN)) {
+            return;
+        }
+
+        // Two administrators removing each other at the same time have to wait for one another
+        roleRepository.findLockedByRoleLabel(SystemRole.ADMIN.name());
+
+        if (!userRepository.existsByActiveTrueAndRolesRoleLabelAndIdNot(SystemRole.ADMIN.name(), user.getId())) {
+            throw new BusinessConflictException(
+                    "Opération impossible : " + user.getEmail() + " est le dernier administrateur actif");
+        }
+    }
+
+    private static boolean isAdminRole(Role role) {
+        return SystemRole.ADMIN.name().equals(role.getRoleLabel());
     }
 }
