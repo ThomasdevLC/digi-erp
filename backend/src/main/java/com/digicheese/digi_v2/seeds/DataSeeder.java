@@ -1,51 +1,46 @@
 package com.digicheese.digi_v2.seeds;
 
 import com.digicheese.digi_v2.models.Role;
+import com.digicheese.digi_v2.models.SystemRole;
 import com.digicheese.digi_v2.models.User;
 import com.digicheese.digi_v2.repositories.RoleRepository;
 import com.digicheese.digi_v2.repositories.UserRepository;
 import java.util.Set;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
 
-@Configuration
-public class DataSeeder {
+@Component
+@Profile("dev")
+public class DataSeeder implements CommandLineRunner {
 
-    @Bean
-    CommandLineRunner initDatabase(
-            UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
-        return args -> {
-            Role adminRole = roleRepository
-                    .findByRoleLabel("ADMIN")
-                    .orElseGet(() -> roleRepository.save(new Role(null, "ADMIN")));
+    private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final PasswordEncoder passwordEncoder;
 
-            Role opColisRole = roleRepository
-                    .findByRoleLabel("OP_COLIS")
-                    .orElseGet(() -> roleRepository.save(new Role(null, "OP_COLIS")));
+    public DataSeeder(UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
+        this.userRepository = userRepository;
+        this.roleRepository = roleRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
 
-            Role opStocksRole = roleRepository
-                    .findByRoleLabel("OP_STOCK")
-                    .orElseGet(() -> roleRepository.save(new Role(null, "OP_STOCK")));
+    @Override
+    public void run(String... args) {
+        createUserIfMissing("John", "Red", "john@test.com", "T@1234", SystemRole.ADMIN);
+        createUserIfMissing("Anna", "Black", "anna@test.com", "T2@abcd", SystemRole.OP_COLIS);
+        createUserIfMissing("Mike", "White", "mike@test.com", "T3@xyz", SystemRole.OP_STOCK);
+    }
 
-            if (userRepository.findByEmail("john@test.com").isEmpty()) {
-                User john = new User(null, "Red", "John", passwordEncoder.encode("T@1234"), "john@test.com");
-                john.setRoles(Set.of(adminRole));
-                userRepository.save(john);
-            }
+    private void createUserIfMissing(
+            String firstname, String lastname, String email, String password, SystemRole systemRole) {
+        if (userRepository.existsByEmail(email)) {
+            return;
+        }
 
-            if (userRepository.findByEmail("anna@test.com").isEmpty()) {
-                User anna = new User(null, "Black", "Anna", passwordEncoder.encode("T2@abcd"), "anna@test.com");
-                anna.setRoles(Set.of(opColisRole));
-                userRepository.save(anna);
-            }
-
-            if (userRepository.findByEmail("mike@test.com").isEmpty()) {
-                User mike = new User(null, "White", "Mike", passwordEncoder.encode("T3@xyz"), "mike@test.com");
-                mike.setRoles(Set.of(opStocksRole));
-                userRepository.save(mike);
-            }
-        };
+        Role role = roleRepository.findByRoleLabel(systemRole.name()).orElseThrow();
+        User user = new User(null, lastname, firstname, passwordEncoder.encode(password), email);
+        user.setRoles(Set.of(role));
+        userRepository.save(user);
     }
 }
