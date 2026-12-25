@@ -1,6 +1,7 @@
 package com.digicheese.digi_v2.dtos;
 
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.Set;
@@ -14,6 +15,7 @@ public class UserUpdateDTO {
     private String lastname;
 
     @Email(message = "L'email est mal formé")
+    @Size(max = 255, message = "L'email ne peut pas dépasser 255 caractères")
     private String email;
 
     @Size(min = 8, message = "Le mot de passe doit contenir au moins 8 caractères")
@@ -26,7 +28,7 @@ public class UserUpdateDTO {
     private String password;
 
     @Size(min = 1, message = "Au moins un rôle est obligatoire")
-    private Set<String> roles;
+    private Set<@NotNull(message = "Le rôle est obligatoire") String> roles;
 
     private Boolean active;
 

@@ -82,7 +82,7 @@ class StockIntegrationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"page, -1", "size, 0", "size, 101", "sort, password", "page, abc"})
+    @CsvSource({"page, -1", "page, 2147483647", "size, 0", "size, 101", "sort, password", "page, abc"})
     void refusesInvalidParameters(String parameter, String value) throws Exception {
         mockMvc.perform(get("/stocks").param(parameter, value))
                 .andExpect(status().isBadRequest())

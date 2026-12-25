@@ -45,6 +45,13 @@ class CustomerControllerTest extends ControllerTest {
     }
 
     @Test
+    void refusesAMissingAddressInTheList() throws Exception {
+        send(HttpMethod.POST, "/clients", "{\"lastname\": \"Durand\", \"firstname\": \"Alix\", \"addresses\": [null]}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors['addresses[0]']").value("L'adresse est obligatoire"));
+    }
+
+    @Test
     void refusesInvalidFields() throws Exception {
         send(HttpMethod.POST, "/clients", """
                 {"lastname": "", "email": "abc", "phone": "call me", "addresses": [{"streetNumber": "1"}]}

@@ -1,12 +1,14 @@
 package com.digicheese.digi_v2.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -21,6 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -100,6 +103,23 @@ class UserControllerTest extends ControllerTest {
                         .content("{\"roles\": []}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.roles").value("Au moins un rôle est obligatoire"));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void refusesAnEmptyRoleAndATooLongEmail() throws Exception {
+        String email = "a@" + (("b".repeat(60) + ".").repeat(4)) + "example.com";
+        String body = "{\"email\": \"" + email + "\", \"roles\": [null]}";
+        for (HttpMethod method : List.of(HttpMethod.POST, HttpMethod.PATCH)) {
+            mockMvc()
+                    .perform(request(method, method == HttpMethod.POST ? "/utilisateurs" : "/utilisateurs/1")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors['roles[]']").value("Le rôle est obligatoire"))
+                    .andExpect(jsonPath("$.fieldErrors.email").value("L'email ne peut pas dépasser 255 caractères"));
+        }
+        verifyNoInteractions(userService);
     }
 
     @Test

@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Min;
 public record PaginationDTO(
         @Parameter(description = "Numéro de la page, commence à 0", example = "0")
         @Min(value = 0, message = "Le numéro de page ne peut pas être négatif")
+        @Max(value = 1_000_000, message = "Le numéro de page ne peut pas dépasser 1 000 000")
         Integer page,
 
         @Parameter(description = "Nombre de lignes par page, 20 par défaut", example = "20")
